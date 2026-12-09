@@ -313,27 +313,30 @@
           const sdkPromise = tripSyncRef ? update(tripSyncRef, patchPayload) : Promise.resolve();
           await Promise.any([restPromise, sdkPromise]);
           return;
-          
+        }
+
+        if (mode === "admin_full") {
           const adminPatchPayload = sanitizeForFirebase({
-          currentTrip: payload.currentTrip,
-          history: payload.history,
-          pastTrips: payload.pastTrips,
-          updatedAt: now
-        });
+            currentTrip: payload.currentTrip,
+            history: payload.history,
+            pastTrips: payload.pastTrips,
+            updatedAt: now
+          });
 
           const restPromise = fetch(DB_BASE_URL + ".json" + authQ, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(adminPatchPayload)
-        }).then(async (res) => {
-          if (!res.ok) {
-            const txt = await res.text().catch(() => "");
-            throw new Error("Cloud write failed (" + res.status + "): " + txt);
-          }
-        });
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(adminPatchPayload)
+          }).then(async (res) => {
+            if (!res.ok) {
+              const txt = await res.text().catch(() => "");
+              throw new Error("Cloud write failed (" + res.status + "): " + txt);
+            }
+          });
 
-        const sdkPromise = tripSyncRef ? update(tripSyncRef, adminPatchPayload) : Promise.resolve();
-        await Promise.any([restPromise, sdkPromise]);
+          const sdkPromise = tripSyncRef ? update(tripSyncRef, adminPatchPayload) : Promise.resolve();
+          await Promise.any([restPromise, sdkPromise]);
+          return;
         }
 
         const cleanPayload = sanitizeForFirebase({
@@ -1397,7 +1400,7 @@
           if (window.__ATH_FIREBASE_SYNC__) {
             const snapshot = { currentTrip, history, pastTrips };
             lastPushedSigRef.current = JSON.stringify(snapshot);
-            window.__ATH_FIREBASE_SYNC__.pushState(snapshot).catch(() => {});
+            window.__ATH_FIREBASE_SYNC__.pushState(snapshot, "admin_full").catch(() => {});
           }
           if (pendingSyncCount > 0) {
             pushNotification(

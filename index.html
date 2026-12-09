@@ -900,7 +900,7 @@
           .map((e) => (e && e.message ? e.message : String(e)))
           .join(" | ");
   }
-  return err && err.message ? err.message : "Could not reach Firebase";
+  return err && err.message ? err.message : "Couldn´t reach Firebase";
 };
 
       // Helper to explicitly push the club's single active trip state to Firebase Realtime Database
@@ -922,7 +922,7 @@
               ? err.errors.map((e) => (e && e.message ? e.message : String(e))).join(" | ")
               : err && err.message
               ? err.message
-              : "Could not reach Firebase";
+              : "Couldn´t reach Firebase";
           setSyncError(msg);
           setPendingSyncCount((c) => c + 1);
           pushNotification("Cloud Sync Warning", msg, "urgent");

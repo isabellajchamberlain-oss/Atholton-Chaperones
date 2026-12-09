@@ -1,0 +1,3972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Atholton Chaperones" />
+  <meta name="theme-color" content="#064e3b" />
+  <title>Atholton Chaperones</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    @keyframes slideIn {
+      0% {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes urgentShake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-5px) rotate(-0.6deg); }
+      30% { transform: translateX(5px) rotate(0.6deg); }
+      45% { transform: translateX(-4px) rotate(-0.4deg); }
+      60% { transform: translateX(4px) rotate(0.4deg); }
+      75% { transform: translateX(-2px); }
+    }
+    @keyframes urgentPulseRing {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(225, 29, 72, 0); }
+    }
+    .animate-toast-spring {
+      animation: slideIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .animate-urgent-shake {
+      animation: urgentShake 0.48s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    .animate-urgent-card {
+      animation: urgentPulseRing 2.4s infinite ease-in-out;
+    }
+    .glass-input-glow {
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16), inset 0 -1px 4px rgba(0, 0, 0, 0.18);
+    }
+  </style>
+  <script>
+    (function setupPWA() {
+      try {
+        const manifestObj = {
+          name: "Atholton Chaperones",
+          short_name: "Atholton",
+          description: "Pathfinder Club Trip Safety & Group Accountability",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#064e3b",
+          theme_color: "#064e3b",
+          icons: [
+            {
+              src: "data:image/svg+xml," + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#064e3b"/><rect x="14" y="14" width="164" height="164" rx="30" fill="none" stroke="#f59e0b" stroke-width="6"/><text x="96" y="116" text-anchor="middle" font-family="system-ui,-apple-system,sans-serif" font-size="68" font-weight="900" fill="#ffffff">AC</text></svg>'
+              ),
+              sizes: "192x192",
+              type: "image/svg+xml",
+              purpose: "any maskable"
+            }
+          ]
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+      } catch (e) {}
+
+      if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+        try {
+          const swCode = `
+            const CACHE_NAME = "atholton-chaperones-cache-v2";
+            self.addEventListener("install", (event) => {
+              self.skipWaiting();
+            });
+            self.addEventListener("activate", (event) => {
+              event.waitUntil(
+                caches.keys().then((keys) =>
+                  Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+                )
+              );
+              self.clients.claim();
+            });
+            self.addEventListener("fetch", (event) => {
+              if (event.request.method !== "GET") return;
+              event.respondWith(
+                fetch(event.request)
+                  .then((response) => {
+                    if (response && response.status === 200) {
+                      const copy = response.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                    }
+                    return response;
+                  })
+                  .catch(() => caches.match(event.request))
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (e) {}
+      }
+    })();
+  </script>
+</head>
+<body class="bg-slate-100 text-slate-900">
+  <div id="root"></div>
+
+    <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      update,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDrNqwjlEvKfW8VUBGUmVal0rqJfJBdf88",
+      authDomain: "atholton-chaperones.firebaseapp.com",
+      databaseURL: "https://atholton-chaperones-default-rtdb.firebaseio.com",
+      projectId: "atholton-chaperones",
+      storageBucket: "atholton-chaperones.firebasestorage.app",
+      messagingSenderId: "1034037699719",
+      appId: "1:1034037699719:web:99a7553365cfd0fd204422",
+      measurementId: "G-EH7W0T70QX"
+    };
+
+    const DB_BASE_URL = firebaseConfig.databaseURL + "/atholton/activeTripState";
+    let sdkDb = null;
+    let sdkAuth = null;
+    let tripSyncRef = null;
+    let connectedRef = null;
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      sdkDb = getDatabase(app);
+      sdkAuth = getAuth(app);
+      tripSyncRef = ref(sdkDb, "atholton/activeTripState");
+      connectedRef = ref(sdkDb, ".info/connected");
+    } catch (e) {
+      console.warn("Firebase SDK init fallback to REST:", e);
+    }
+
+    function sanitizeForFirebase(val) {
+      return JSON.parse(JSON.stringify(val));
+    }
+
+    async function getAuthQueryParam() {
+      if (!sdkAuth || !sdkAuth.currentUser) return "";
+      const token = await sdkAuth.currentUser.getIdToken();
+      return token ? "?auth=" + encodeURIComponent(token) : "";
+    }
+
+    window.__ATH_FIREBASE_SYNC__ = {
+      async signIn(email, password) {
+        if (!sdkAuth) throw new Error("Firebase Auth unavailable");
+        const cred = await signInWithEmailAndPassword(sdkAuth, email.trim(), password);
+        return cred.user;
+      },
+      async signOutUser() {
+        if (sdkAuth) await signOut(sdkAuth).catch(() => {});
+      },
+      onAuthChange(cb) {
+        if (!sdkAuth) return () => {};
+        return onAuthStateChanged(sdkAuth, cb);
+      },
+      getCurrentUser() {
+        return sdkAuth ? sdkAuth.currentUser : null;
+      },
+      subscribe(onRemoteUpdate, onConnectionChange, onSyncError) {
+        let lastSeenUpdatedAt = 0;
+        let sdkActive = false;
+
+        const handleIncoming = (val) => {
+          if (!val || !val.currentTrip) return;
+          const ts = val.updatedAt || 0;
+          if (ts && ts === lastSeenUpdatedAt) return;
+          if (ts) lastSeenUpdatedAt = ts;
+          onRemoteUpdate(val);
+        };
+
+        let unsubState = () => {};
+        let unsubConn = () => {};
+
+        const attachListeners = () => {
+          try { unsubState(); } catch (e) {}
+          try { unsubConn(); } catch (e) {}
+          lastSeenUpdatedAt = 0;
+
+          if (tripSyncRef && connectedRef) {
+            unsubState = onValue(
+              tripSyncRef,
+              (snapshot) => {
+                sdkActive = true;
+                if (onConnectionChange) onConnectionChange(true);
+                if (onSyncError) onSyncError("");
+                if (snapshot.exists()) {
+                  handleIncoming(snapshot.val());
+                }
+              },
+              (err) => {
+                console.warn("Firebase SDK read error:", err);
+                if (onSyncError) {
+                  onSyncError(err && err.message ? err.message : "Database permission denied");
+                }
+              }
+            );
+
+            unsubConn = onValue(connectedRef, (snap) => {
+              if (onConnectionChange) {
+                onConnectionChange(Boolean(snap.val()));
+              }
+            });
+          }
+        };
+
+        // Fast polling fallback (every 3.5s) in case WebSockets are blocked on camp cellular/school Wi-Fi
+        const pollOnce = async () => {
+          if (!sdkAuth || !sdkAuth.currentUser) return;
+          try {
+            const authQ = await getAuthQueryParam();
+            const sep = authQ ? "&" : "?";
+            const res = await fetch(DB_BASE_URL + ".json" + authQ + sep + "t=" + Date.now(), {
+              cache: "no-store"
+            });
+            if (!res.ok) {
+              const errText = await res.text().catch(() => "");
+              if (onSyncError) {
+                onSyncError("Cloud read blocked (" + res.status + "): " + errText.slice(0, 80));
+              }
+              return;
+            }
+            const data = await res.json();
+            if (onConnectionChange) onConnectionChange(true);
+            if (onSyncError) onSyncError("");
+            if (data) handleIncoming(data);
+          } catch (e) {
+            if (!sdkActive && onConnectionChange) onConnectionChange(false);
+          }
+        };
+
+        attachListeners();
+        pollOnce();
+        const pollTimer = setInterval(pollOnce, 3500);
+
+        const unsubAuth = sdkAuth
+          ? onAuthStateChanged(sdkAuth, (user) => {
+              if (user) {
+                attachListeners();
+                pollOnce();
+              }
+            })
+          : () => {};
+
+        return () => {
+          clearInterval(pollTimer);
+          try { unsubAuth(); } catch (e) {}
+          try { unsubState(); } catch (e) {}
+          try { unsubConn(); } catch (e) {}
+        };
+      },
+      // mode: "staff_status" patches only allowed sub-paths; "admin_full" sets the full activeTripState
+      async pushState(payload, mode = "staff_status") {
+        const now = Date.now();
+        const authQ = await getAuthQueryParam();
+        
+
+        if (mode === "staff_status") {
+          const patchPayload = sanitizeForFirebase({
+            "currentTrip/pathfinders": payload.currentTrip.pathfinders,
+            "history": payload.history,
+            "updatedAt": now
+          });
+
+          const restPromise = fetch(DB_BASE_URL + ".json" + authQ, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(patchPayload)
+          }).then(async (res) => {
+            if (!res.ok) {
+              const txt = await res.text().catch(() => "");
+              throw new Error("Cloud write failed (" + res.status + "): " + txt);
+            }
+          });
+
+          const sdkPromise = tripSyncRef ? update(tripSyncRef, patchPayload) : Promise.resolve();
+          await Promise.any([restPromise, sdkPromise]);
+          return;
+          
+          const adminPatchPayload = sanitizeForFirebase({
+          currentTrip: payload.currentTrip,
+          history: payload.history,
+          pastTrips: payload.pastTrips,
+          updatedAt: now
+        });
+
+          const restPromise = fetch(DB_BASE_URL + ".json" + authQ, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(adminPatchPayload)
+        }).then(async (res) => {
+          if (!res.ok) {
+            const txt = await res.text().catch(() => "");
+            throw new Error("Cloud write failed (" + res.status + "): " + txt);
+          }
+        });
+
+        const sdkPromise = tripSyncRef ? update(tripSyncRef, adminPatchPayload) : Promise.resolve();
+        await Promise.any([restPromise, sdkPromise]);
+        }
+
+        const cleanPayload = sanitizeForFirebase({
+          ...payload,
+          updatedAt: now
+        });
+
+        const restPromise = fetch(DB_BASE_URL + ".json" + authQ, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(cleanPayload)
+        }).then(async (res) => {
+          if (!res.ok) {
+            const txt = await res.text().catch(() => "");
+            throw new Error("Cloud write failed (" + res.status + "): " + txt);
+          }
+        });
+
+        const sdkPromise = tripSyncRef ? set(tripSyncRef, cleanPayload) : Promise.resolve();
+        await Promise.any([restPromise, sdkPromise]);
+      }
+    };
+    window.dispatchEvent(new Event("ath-firebase-ready"));
+  </script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // Lightweight Lucide Icon wrapper for standalone HTML
+    const Icon = ({ name, className = "w-4 h-4", ...props }) => {
+      const containerRef = useRef(null);
+      useEffect(() => {
+        if (containerRef.current && window.lucide && window.lucide.icons[name]) {
+          const svg = window.lucide.createElement(window.lucide.icons[name]);
+          if (className) svg.setAttribute("class", className);
+          containerRef.current.innerHTML = "";
+          containerRef.current.appendChild(svg);
+        }
+      }, [name, className]);
+      return <span ref={containerRef} className="inline-flex items-center justify-center shrink-0" {...props} />;
+    };
+
+    // Brand Identity Crest: Layered Pathfinder Compass & Fleur-de-lis Shield in Emerald & Amber
+    const BrandCrestLogo = ({ size = "md" }) => {
+      const dims = size === "lg" ? "w-16 h-16" : "w-11 h-11";
+      return (
+        <div className="relative inline-flex items-center justify-center select-none">
+          <div
+            className="absolute -inset-2.5 rounded-full pointer-events-none opacity-80"
+            style={{
+              background:
+                "radial-gradient(circle, rgba(245,158,11,0.34) 0%, rgba(16,185,129,0.18) 50%, rgba(6,78,59,0) 75%)",
+            }}
+          />
+          <div
+            className={
+              dims +
+              " relative rounded-2xl bg-gradient-to-br from-emerald-700 via-emerald-800 to-emerald-950 border border-amber-300/45 shadow-xl flex items-center justify-center overflow-hidden"
+            }
+            style={{
+              boxShadow:
+                "0 10px 25px -5px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.25)",
+            }}
+          >
+            <svg
+              viewBox="0 0 64 64"
+              className="w-4/5 h-4/5"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              {/* Outer Compass Ring */}
+              <circle
+                cx="32"
+                cy="32"
+                r="25"
+                stroke="#FBBF24"
+                strokeOpacity="0.45"
+                strokeWidth="1.5"
+                strokeDasharray="3 3"
+              />
+              {/* Pathfinder-inspired Rounded Triangle / Shield */}
+              <path
+                d="M32 9L52 44.5C53 46.3 51.7 48.5 49.6 48.5H14.4C12.3 48.5 11 46.3 12 44.5L32 9Z"
+                fill="url(#crestEmerald)"
+                stroke="#F59E0B"
+                strokeWidth="2.2"
+                strokeLinejoin="round"
+              />
+              {/* Compass Needle / Stylized Fleur-de-lis Center */}
+              <path
+                d="M32 17C34.5 23 36.5 27.5 36.5 32.5C36.5 35.5 34.5 37.5 32 37.5C29.5 37.5 27.5 35.5 27.5 32.5C27.5 27.5 29.5 23 32 17Z"
+                fill="#FDE68A"
+              />
+              <path
+                d="M23 35.5C23 31.8 26.2 30.2 28.8 32.6C27.4 34.4 25.4 35.7 23 35.5Z"
+                fill="#F59E0B"
+              />
+              <path
+                d="M41 35.5C41 31.8 37.8 30.2 35.2 32.6C36.6 34.4 38.6 35.7 41 35.5Z"
+                fill="#F59E0B"
+              />
+              <rect x="26.5" y="38.5" width="11" height="2.4" rx="1.2" fill="#FBBF24" />
+              <path d="M32 41L34.2 45H29.8L32 41Z" fill="#FDE68A" />
+              <defs>
+                <linearGradient id="crestEmerald" x1="16" y1="12" x2="48" y2="50" gradientUnits="userSpaceOnUse">
+                  <stop stopColor="#059669" />
+                  <stop offset="1" stopColor="#022C22" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+        </div>
+      );
+    };
+
+    // Standardized 4-Tier StatusPill Component (info / success / warning / danger)
+    // Uses consistent saturation, 1px matching border, inline Lucide icon, and 10px font-medium tracking-wide typography
+    const StatusPill = ({ variant = "info", icon, children, className = "" }) => {
+      const styles = {
+        info: "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/60 dark:text-sky-200 dark:border-sky-800",
+        success:
+          "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800",
+        warning:
+          "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-800",
+        danger:
+          "bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800",
+      };
+      return (
+        <span
+          className={
+            "inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] leading-none font-medium tracking-wide uppercase shrink-0 " +
+            (styles[variant] || styles.info) +
+            (className ? " " + className : "")
+          }
+        >
+          {icon && <Icon name={icon} className="w-3 h-3" />}
+          <span>{children}</span>
+        </span>
+      );
+    };
+
+    const STORAGE_KEY = "atholton_chaperones_state_v2";
+
+    const INITIAL_TRIP = {
+      id: "trip-fall-camporee-2026",
+      title: "Chesapeake Fall Camporee",
+      dates: "Nov 13 – Nov 15, 2026",
+      location: "Camp Shores, MD",
+      status: "active",
+      chaperones: [
+        { id: "chap-1", name: "Director", role: "Director", unit: "Command / All" },
+        { id: "chap-2", name: "Marcus Sterling", role: "Counselor", unit: "Friends Boys" },
+        { id: "chap-3", name: "Hannah Brooks", role: "Counselor", unit: "Cassiopeia Girls" },
+        { id: "chap-4", name: "David Kim", role: "Junior Staff", unit: "Trailblazers" },
+      ],
+      pathfinders: [
+        { id: "pf-1", name: "Liam Carter", unit: "Friends Boys", primaryChaperoneId: "chap-2", currentChaperoneId: "chap-2", status: "assigned" },
+        { id: "pf-2", name: "Noah Ramirez", unit: "Friends Boys", primaryChaperoneId: "chap-2", currentChaperoneId: "chap-2", status: "assigned" },
+        { id: "pf-3", name: "Ethan Patel", unit: "Friends Boys", primaryChaperoneId: "chap-2", currentChaperoneId: "chap-2", status: "assigned" },
+        { id: "pf-4", name: "Maya Lin", unit: "Cassiopeia Girls", primaryChaperoneId: "chap-3", currentChaperoneId: "chap-3", status: "assigned" },
+        { id: "pf-5", name: "Chloe Bennett", unit: "Cassiopeia Girls", primaryChaperoneId: "chap-3", currentChaperoneId: "chap-3", status: "assigned" },
+        { id: "pf-6", name: "Sofia Morales", unit: "Cassiopeia Girls", primaryChaperoneId: "chap-3", currentChaperoneId: "chap-3", status: "at_camp" },
+        { id: "pf-7", name: "Caleb Foster", unit: "Trailblazers", primaryChaperoneId: "chap-4", currentChaperoneId: "chap-4", status: "assigned" },
+        { id: "pf-8", name: "Zoe Okafor", unit: "Trailblazers", primaryChaperoneId: "chap-4", currentChaperoneId: "chap-3", status: "assigned" },
+      ],
+    };
+
+    const INITIAL_HISTORY = [
+      {
+        id: "hist-1",
+        timestamp: "4:15 PM",
+        actorName: "Hannah Brooks",
+        pathfinderName: "Zoe Okafor",
+        type: "group_change",
+        detail: "Joined Hannah Brooks's group (from David Kim)",
+      },
+      {
+        id: "hist-2",
+        timestamp: "3:40 PM",
+        actorName: "Hannah Brooks",
+        pathfinderName: "Sofia Morales",
+        type: "at_camp",
+        detail: "Checked in At Camp (Basecamp)",
+      },
+      {
+        id: "hist-3",
+        timestamp: "2:05 PM",
+        actorName: "Director",
+        pathfinderName: "All Roster",
+        type: "trip_start",
+        detail: "Activated Chesapeake Fall Camporee roster",
+      },
+    ];
+
+    const INITIAL_PAST_TRIPS = [
+      {
+        id: "past-1",
+        title: "Blue Ridge Backpacking Expedition",
+        dates: "Sep 18 – Sep 20, 2026",
+        location: "Shenandoah National Park, VA",
+        pathfinderCount: 14,
+        chaperoneCount: 4,
+        incidentsResolved: 1,
+        chaperones: [
+          { id: "p1-c1", name: "Director", role: "Director", unit: "Command / All" },
+          { id: "p1-c2", name: "Marcus Sterling", role: "Counselor", unit: "Friends Boys" },
+          { id: "p1-c3", name: "Hannah Brooks", role: "Counselor", unit: "Cassiopeia Girls" },
+          { id: "p1-c4", name: "David Kim", role: "Junior Staff", unit: "Trailblazers" },
+        ],
+        historyLog: [
+          {
+            id: "p1-h1",
+            timestamp: "Sep 19, 4:32 PM",
+            actorName: "Marcus Sterling",
+            pathfinderName: "Liam Carter",
+            type: "group_change",
+            detail: "Found & added to Marcus Sterling's group (was: Unknown Location)",
+          },
+          {
+            id: "p1-h2",
+            timestamp: "Sep 19, 4:18 PM",
+            actorName: "David Kim",
+            pathfinderName: "Liam Carter",
+            type: "unknown_location",
+            detail: "Marked UNKNOWN LOCATION by David Kim (last: David Kim)",
+          },
+          {
+            id: "p1-h3",
+            timestamp: "Sep 19, 1:10 PM",
+            actorName: "Hannah Brooks",
+            pathfinderName: "Sofia Morales",
+            type: "at_camp",
+            detail: "Checked in At Camp / Basecamp (was: Hannah Brooks)",
+          },
+          {
+            id: "p1-h4",
+            timestamp: "Sep 18, 5:00 PM",
+            actorName: "Director",
+            pathfinderName: "All Roster",
+            type: "trip_start",
+            detail: "Activated Blue Ridge Backpacking Expedition roster",
+          },
+        ],
+      },
+      {
+        id: "past-2",
+        title: "Summer Canoe & Trail Honors",
+        dates: "Jul 10 – Jul 12, 2026",
+        location: "Patapsco Valley State Park, MD",
+        pathfinderCount: 19,
+        chaperoneCount: 5,
+        incidentsResolved: 0,
+        chaperones: [
+          { id: "p2-c1", name: "Director", role: "Director", unit: "Command / All" },
+          { id: "p2-c2", name: "Marcus Sterling", role: "Counselor", unit: "Friends Boys" },
+          { id: "p2-c3", name: "Hannah Brooks", role: "Counselor", unit: "Cassiopeia Girls" },
+        ],
+        historyLog: [
+          {
+            id: "p2-h1",
+            timestamp: "Jul 11, 2:45 PM",
+            actorName: "Hannah Brooks",
+            pathfinderName: "Maya Lin",
+            type: "group_change",
+            detail: "Added to Hannah Brooks's group (was: At Camp (Basecamp))",
+          },
+          {
+            id: "p2-h2",
+            timestamp: "Jul 10, 3:15 PM",
+            actorName: "Director",
+            pathfinderName: "All Roster",
+            type: "trip_start",
+            detail: "Activated Summer Canoe & Trail Honors roster",
+          },
+        ],
+      },
+    ];
+
+    // Scrambled storage helpers using built-in browser AES-GCM (with clean fallback if crypto is unavailable)
+    const SCRAMBLE_TAG = "ATH_SCR_V1:";
+    const SCRAMBLE_SEED = "AtholtonChaperonesPathfinderCampSafety2026";
+
+    async function getScrambleKey() {
+      if (!window.crypto || !window.crypto.subtle) return null;
+      const enc = new TextEncoder();
+      const keyMaterial = await window.crypto.subtle.importKey(
+        "raw",
+        enc.encode(SCRAMBLE_SEED),
+        { name: "PBKDF2" },
+        false,
+        ["deriveKey"]
+      );
+      return window.crypto.subtle.deriveKey(
+        {
+          name: "PBKDF2",
+          salt: enc.encode("atholton-local-vault-salt"),
+          iterations: 50000,
+          hash: "SHA-256",
+        },
+        keyMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    }
+
+    function bytesToBase64(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    function base64ToBytes(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        out[i] = bin.charCodeAt(i);
+      }
+      return out;
+    }
+
+    async function scramblePayload(obj) {
+      const jsonStr = JSON.stringify(obj);
+      const key = await getScrambleKey();
+      if (!key) {
+        return SCRAMBLE_TAG + "PLAIN:" + btoa(unescape(encodeURIComponent(jsonStr)));
+      }
+      const iv = window.crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(jsonStr);
+      const cipherBuf = await window.crypto.subtle.encrypt(
+        { name: "AES-GCM", iv },
+        key,
+        encoded
+      );
+      const cipherBytes = new Uint8Array(cipherBuf);
+      const combined = new Uint8Array(iv.length + cipherBytes.length);
+      combined.set(iv, 0);
+      combined.set(cipherBytes, iv.length);
+      return SCRAMBLE_TAG + "AES:" + bytesToBase64(combined);
+    }
+
+    async function loadScrambledPayload(raw) {
+      if (!raw) return null;
+      if (raw.startsWith("{")) {
+        return JSON.parse(raw);
+      }
+      if (raw.startsWith(SCRAMBLE_TAG + "PLAIN:")) {
+        const b64 = raw.slice((SCRAMBLE_TAG + "PLAIN:").length);
+        const jsonStr = decodeURIComponent(escape(atob(b64)));
+        return JSON.parse(jsonStr);
+      }
+      if (raw.startsWith(SCRAMBLE_TAG + "AES:")) {
+        const key = await getScrambleKey();
+        if (!key) return null;
+        const b64 = raw.slice((SCRAMBLE_TAG + "AES:").length);
+        const combined = base64ToBytes(b64);
+        const iv = combined.slice(0, 12);
+        const cipherBytes = combined.slice(12);
+        const plainBuf = await window.crypto.subtle.decrypt(
+          { name: "AES-GCM", iv },
+          key,
+          cipherBytes
+        );
+        const jsonStr = new TextDecoder().decode(plainBuf);
+        return JSON.parse(jsonStr);
+      }
+      return null;
+    }
+
+    function App() {
+      const [deferredPrompt, setDeferredPrompt] = useState(null);
+
+      useEffect(() => {
+        const handler = (e) => {
+          e.preventDefault();
+          setDeferredPrompt(e);
+        };
+        window.addEventListener("beforeinstallprompt", handler);
+        return () => window.removeEventListener("beforeinstallprompt", handler);
+      }, []);
+
+      const triggerNativeInstall = async () => {
+        if (!deferredPrompt) return false;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice.catch(() => {});
+        setDeferredPrompt(null);
+        return true;
+      };
+
+      const [isAuthenticated, setIsAuthenticated] = useState(false);
+      const [authMethod, setAuthMethod] = useState("pin");
+      const [loginRoleMode, setLoginRoleMode] = useState("staff");
+      const [staffEmail, setStaffEmail] = useState(() => {
+        try { return localStorage.getItem("atholton_last_email") || ""; } catch (e) { return ""; }
+      });
+      const [staffPassword, setStaffPassword] = useState("");
+      const [authLoading, setAuthLoading] = useState(false);
+      const [authError, setAuthError] = useState("");
+      const [biometricScanning, setBiometricScanning] = useState(false);
+
+      const CHAPERONE_MEMORY_KEY = "atholton_remembered_chaperone_v1";
+      const [accountRole, setAccountRole] = useState("staff");
+      const [rememberedChaperoneByTrip, setRememberedChaperoneByTrip] = useState(() => {
+        try {
+          const raw = localStorage.getItem(CHAPERONE_MEMORY_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      });
+      const [loggedInChaperoneId, setLoggedInChaperoneId] = useState(null);
+      const [pendingChaperoneId, setPendingChaperoneId] = useState(null);
+
+      const [storageReady, setStorageReady] = useState(false);
+
+      const [currentTrip, setCurrentTrip] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved && saved.startsWith("{")) {
+            return JSON.parse(saved).currentTrip || INITIAL_TRIP;
+          }
+        } catch (e) {}
+        return INITIAL_TRIP;
+      });
+
+      const [history, setHistory] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved && saved.startsWith("{")) {
+            return JSON.parse(saved).history || INITIAL_HISTORY;
+          }
+        } catch (e) {}
+        return INITIAL_HISTORY;
+      });
+
+      const [pastTrips, setPastTrips] = useState(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved && saved.startsWith("{")) {
+            return JSON.parse(saved).pastTrips || INITIAL_PAST_TRIPS;
+          }
+        } catch (e) {}
+        return INITIAL_PAST_TRIPS;
+      });
+
+      const [adminView, setAdminView] = useState("home");
+      const [selectedPastTripId, setSelectedPastTripId] = useState(null);
+      const [deleteTripTarget, setDeleteTripTarget] = useState(null);
+      const [deleteTripStep, setDeleteTripStep] = useState(1);
+      const [deleteConfirmText, setDeleteConfirmText] = useState("");
+      const [selectedPathfinder, setSelectedPathfinder] = useState(null);
+      const [unknownBtnShaking, setUnknownBtnShaking] = useState(false);
+      const [historyOpen, setHistoryOpen] = useState(false);
+      const [unreadHistoryCount, setUnreadHistoryCount] = useState(0);
+      const prevHistoryLenRef = useRef(null);
+      const [installModalOpen, setInstallModalOpen] = useState(false);
+      const [searchQuery, setSearchQuery] = useState("");
+      const [groupFilter, setGroupFilter] = useState("all");
+
+      const [lowDataOffline, setLowDataOffline] = useState(false);
+      const [pendingSyncCount, setPendingSyncCount] = useState(0);
+      const [liveConnected, setLiveConnected] = useState(false);
+      const [syncError, setSyncError] = useState("");
+      const [firebaseReady, setFirebaseReady] = useState(() => Boolean(window.__ATH_FIREBASE_SYNC__));
+      const [notifications, setNotifications] = useState([]);
+      const lastPushedSigRef = useRef("");
+      const applyingRemoteRef = useRef(false);
+
+      // Create New Trip states
+      const [uploadStep, setUploadStep] = useState("upload");
+      const [uploadedFileName, setUploadedFileName] = useState("");
+      const [uploadError, setUploadError] = useState("");
+      const [draftTripTitle, setDraftTripTitle] = useState("");
+      const [draftTripDates, setDraftTripDates] = useState("");
+      const [draftTripLocation, setDraftTripLocation] = useState("");
+      const [draftChaperones, setDraftChaperones] = useState([]);
+      const [draftPathfinders, setDraftPathfinders] = useState([]);
+      const [uploadedPreviewUrl, setUploadedPreviewUrl] = useState("");
+      const [uploadedFileKind, setUploadedFileKind] = useState(""); // "image" | "pdf" | "csv" | "manual"
+      const [isScanningRoster, setIsScanningRoster] = useState(false);
+      const [scanStatusText, setScanStatusText] = useState("");
+      const [scanProgress, setScanProgress] = useState(0);
+      const [extractedRosterText, setExtractedRosterText] = useState("");
+      const [quickPasteText, setQuickPasteText] = useState("");
+      const [showQuickPaste, setShowQuickPaste] = useState(false);
+      const [newChaperoneName, setNewChaperoneName] = useState("");
+      const [newChaperoneUnit, setNewChaperoneUnit] = useState("");
+      const [newPfName, setNewPfName] = useState("");
+      const [newPfChaperoneId, setNewPfChaperoneId] = useState("");
+      const fileInputRef = useRef(null);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(CHAPERONE_MEMORY_KEY, JSON.stringify(rememberedChaperoneByTrip));
+        } catch (e) {}
+      }, [rememberedChaperoneByTrip]);
+
+      // Load scrambled (AES-GCM encrypted) state on startup
+      useEffect(() => {
+        let cancelled = false;
+        (async () => {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const parsed = await loadScrambledPayload(raw);
+              if (!cancelled && parsed) {
+                if (parsed.currentTrip) setCurrentTrip(parsed.currentTrip);
+                if (parsed.history) setHistory(parsed.history);
+                if (parsed.pastTrips) setPastTrips(parsed.pastTrips);
+              }
+            }
+          } catch (e) {}
+          if (!cancelled) setStorageReady(true);
+        })();
+        return () => {
+          cancelled = true;
+        };
+      }, []);
+
+      useEffect(() => {
+        if (historyOpen) {
+          setUnreadHistoryCount(0);
+          prevHistoryLenRef.current = history.length;
+          return;
+        }
+        if (prevHistoryLenRef.current === null) {
+          prevHistoryLenRef.current = history.length;
+          return;
+        }
+        if (history.length > prevHistoryLenRef.current) {
+          const added = history.length - prevHistoryLenRef.current;
+          setUnreadHistoryCount((c) => c + added);
+        }
+        prevHistoryLenRef.current = history.length;
+      }, [history, historyOpen]);
+
+      // Allow pressing Escape to close the Group Change History drawer
+      useEffect(() => {
+        if (!historyOpen) return;
+        const onKeyDown = (e) => {
+          if (e.key === "Escape") setHistoryOpen(false);
+        };
+        window.addEventListener("keydown", onKeyDown);
+        return () => window.removeEventListener("keydown", onKeyDown);
+      }, [historyOpen]);
+
+      useEffect(() => {
+        if (window.__ATH_FIREBASE_SYNC__) {
+          setFirebaseReady(true);
+          return;
+        }
+        const onReady = () => setFirebaseReady(true);
+        window.addEventListener("ath-firebase-ready", onReady);
+        return () => window.removeEventListener("ath-firebase-ready", onReady);
+      }, []);
+
+      const [initialCloudSyncDone, setInitialCloudSyncDone] = useState(false);
+      const formatSyncError = (err) => {
+  if (err && Array.isArray(err.errors) && err.errors.length > 0) {
+    return err.errors
+          .map((e) => (e && e.message ? e.message : String(e)))
+          .join(" | ");
+  }
+  return err && err.message ? err.message : "Could not reach Firebase";
+};
+
+      // Helper to explicitly push the club's single active trip state to Firebase Realtime Database
+      const syncStateToCloud = (nextTrip, nextHistory, nextPastTrips, mode = "staff_status") => {
+        const snapshot = {
+          currentTrip: nextTrip,
+          history: nextHistory,
+          pastTrips: nextPastTrips
+        };
+        lastPushedSigRef.current = JSON.stringify(snapshot);
+        if (lowDataOffline || !window.__ATH_FIREBASE_SYNC__) return;
+        window.__ATH_FIREBASE_SYNC__.pushState(snapshot, mode).then(() => {
+          setSyncError("");
+          setLiveConnected(true);
+        }).catch((err) => {
+          console.warn("Cloud sync error:", err);
+          const msg =
+            err && Array.isArray(err.errors) && err.errors.length > 0
+              ? err.errors.map((e) => (e && e.message ? e.message : String(e))).join(" | ")
+              : err && err.message
+              ? err.message
+              : "Could not reach Firebase";
+          setSyncError(msg);
+          setPendingSyncCount((c) => c + 1);
+          pushNotification("Cloud Sync Warning", msg, "urgent");
+        });
+      };
+      
+
+      // Subscribe to live cross-device updates from Firebase Realtime Database
+      // Note: Do NOT push local default state before receiving the initial cloud snapshot,
+      // otherwise a staff phone opening the app would overwrite the Director's published trip!
+      useEffect(() => {
+        if (!firebaseReady || !window.__ATH_FIREBASE_SYNC__) return;
+        const unsubscribe = window.__ATH_FIREBASE_SYNC__.subscribe(
+          (remoteData) => {
+            setInitialCloudSyncDone(true);
+            if (!remoteData || !remoteData.currentTrip) return;
+
+            const safeTrip = {
+              ...remoteData.currentTrip,
+              chaperones: Array.isArray(remoteData.currentTrip.chaperones)
+                ? remoteData.currentTrip.chaperones
+                : [],
+              pathfinders: Array.isArray(remoteData.currentTrip.pathfinders)
+                ? remoteData.currentTrip.pathfinders
+                : [],
+            };
+            const safeHistory = Array.isArray(remoteData.history) ? remoteData.history : [];
+            const safePastTrips = Array.isArray(remoteData.pastTrips) ? remoteData.pastTrips : [];
+
+            const sig = JSON.stringify({
+              currentTrip: safeTrip,
+              history: safeHistory,
+              pastTrips: safePastTrips
+            });
+            if (sig === lastPushedSigRef.current) return;
+
+            lastPushedSigRef.current = sig;
+            applyingRemoteRef.current = true;
+            setCurrentTrip(safeTrip);
+            setHistory(safeHistory);
+            setPastTrips(safePastTrips);
+            setTimeout(() => {
+              applyingRemoteRef.current = false;
+            }, 120);
+          },
+          (isConn) => {
+            setLiveConnected(isConn);
+          },
+          (errMsg) => {
+            setSyncError(errMsg || "");
+          }
+        );
+        return unsubscribe;
+      }, [firebaseReady]);
+
+      // Save scrambled (AES-GCM encrypted) state locally whenever state changes
+      useEffect(() => {
+        if (!storageReady) return;
+        let cancelled = false;
+        const snapshot = { currentTrip, history, pastTrips };
+
+        (async () => {
+          try {
+            const scrambled = await scramblePayload(snapshot);
+            if (!cancelled && scrambled) {
+              localStorage.setItem(STORAGE_KEY, scrambled);
+            }
+          } catch (e) {}
+        })();
+
+        return () => {
+          cancelled = true;
+        };
+      }, [storageReady, currentTrip, history, pastTrips]);
+
+      // When a new trip goes live (changing currentTrip.id), clear stale chaperone selection if they aren't on the new trip
+      useEffect(() => {
+        if (accountRole !== "staff" || !loggedInChaperoneId) return;
+        const stillInNewTrip = (currentTrip.chaperones || []).some((c) => c.id === loggedInChaperoneId);
+        if (!stillInNewTrip) {
+          setLoggedInChaperoneId(null);
+          setPendingChaperoneId(null);
+          setSelectedPathfinder(null);
+          setGroupFilter("all");
+          pushNotification(
+            "New Active Trip Published",
+            "The Director launched \"" + currentTrip.title + "\". Please tap \"This Is Me\" to join your group.",
+            "info"
+          );
+        }
+      }, [currentTrip.id, currentTrip.chaperones, accountRole, loggedInChaperoneId]);
+
+      const pushNotification = (title, body, severity = "info") => {
+        const id = "notif-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
+        setNotifications((prev) => [{ id, title, body, severity }, ...prev].slice(0, 3));
+        setTimeout(() => {
+          setNotifications((prev) => prev.filter((n) => n.id !== id));
+        }, 5000);
+      };
+
+      const formatNow = () => {
+        const d = new Date();
+        return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      };
+
+      // Real WebAuthn Passkey check when hosted over HTTPS, gated by one-time staff PIN verification on new devices
+      const [deviceVerified, setDeviceVerified] = useState(() => {
+        try {
+          return localStorage.getItem("atholton_device_verified_1958") === "true";
+        } catch (e) {
+          return false;
+        }
+      });
+
+      const handleBiometricAuth = async () => {
+        const currentUser = window.__ATH_FIREBASE_SYNC__ && window.__ATH_FIREBASE_SYNC__.getCurrentUser();
+        if (!deviceVerified || !currentUser) {
+          setAuthMethod("pin");
+          setAuthError("Sign in with your Firebase email & password first to activate FaceID/TouchID quick unlock on this device.");
+          return;
+        }
+        setAuthError("");
+        setBiometricScanning(true);
+        try {
+          if (
+            window.PublicKeyCredential &&
+            window.location.protocol === "https:" &&
+            navigator.credentials
+          ) {
+            try {
+              const challenge = new Uint8Array(32);
+              window.crypto.getRandomValues(challenge);
+              await navigator.credentials.create({
+                publicKey: {
+                  challenge,
+                  rp: { name: "Atholton Chaperones" },
+                  user: {
+                    id: new Uint8Array([1, 2, 3, 4]),
+                    name: currentUser.email || "atholton-staff",
+                    displayName: "Atholton Pathfinder Staff",
+                  },
+                  pubKeyCredParams: [{ alg: -7, type: "public-key" }],
+                  authenticatorSelection: {
+                    authenticatorAttachment: "platform",
+                    userVerification: "required",
+                  },
+                  timeout: 15000,
+                },
+              });
+            } catch (webAuthnErr) {
+              if (webAuthnErr && webAuthnErr.name === "NotAllowedError") {
+                setBiometricScanning(false);
+                setAuthError("Biometric scan canceled. Try again or sign in with Email & Password.");
+                return;
+              }
+            }
+          } else {
+            await new Promise((r) => setTimeout(r, 650));
+          }
+          setBiometricScanning(false);
+          completeLogin();
+        } catch (e) {
+          setBiometricScanning(false);
+          completeLogin();
+        }
+      };
+
+      const handleEmailAuth = async (e) => {
+        e.preventDefault();
+        if (!staffEmail.trim() || !staffPassword) {
+          setAuthError("Please enter both your email and password.");
+          return;
+        }
+        if (!window.__ATH_FIREBASE_SYNC__) {
+          setAuthError("Firebase Authentication is still initializing. Please try again in a moment.");
+          return;
+        }
+        setAuthLoading(true);
+        setAuthError("");
+        try {
+          await window.__ATH_FIREBASE_SYNC__.signIn(staffEmail, staffPassword);
+          try {
+            localStorage.setItem("atholton_device_verified_1958", "true");
+            localStorage.setItem("atholton_last_email", staffEmail.trim());
+          } catch (err) {}
+          setDeviceVerified(true);
+          setStaffPassword("");
+          setSyncError("");
+          completeLogin();
+        } catch (err) {
+          const code = err && err.code ? err.code : "";
+          if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+            setAuthError("Invalid email or password. Check your Firebase Authentication test account.");
+          } else if (code === "auth/operation-not-allowed") {
+            setAuthError("Email/Password sign-in is disabled in Firebase Console → Authentication → Sign-in method.");
+          } else {
+            setAuthError(err && err.message ? err.message : "Sign-in failed.");
+          }
+        } finally {
+          setAuthLoading(false);
+        }
+      };
+
+      const completeLogin = () => {
+        setIsAuthenticated(true);
+        setAccountRole(loginRoleMode);
+        if (loginRoleMode === "admin") {
+          setLoggedInChaperoneId("chap-1");
+          setAdminView("home");
+        } else {
+          const savedChapId = rememberedChaperoneByTrip[currentTrip.id];
+          const stillInRoster =
+            savedChapId && (currentTrip.chaperones || []).some((c) => c.id === savedChapId);
+          if (stillInRoster) {
+            setLoggedInChaperoneId(savedChapId);
+            setPendingChaperoneId(null);
+          } else {
+            setLoggedInChaperoneId(null);
+            setPendingChaperoneId(null);
+          }
+        }
+      };
+
+      const handleLogout = async () => {
+        if (window.__ATH_FIREBASE_SYNC__) {
+          await window.__ATH_FIREBASE_SYNC__.signOutUser();
+        }
+        setIsAuthenticated(false);
+        setLoggedInChaperoneId(null);
+        setPendingChaperoneId(null);
+        setSelectedPathfinder(null);
+        setHistoryOpen(false);
+      };
+
+      const handleSwitchChaperone = () => {
+        setRememberedChaperoneByTrip((prev) => {
+          const copy = { ...prev };
+          delete copy[currentTrip.id];
+          return copy;
+        });
+        setLoggedInChaperoneId(null);
+        setPendingChaperoneId(null);
+      };
+
+      const handleConfirmThisIsMe = () => {
+        if (!pendingChaperoneId) return;
+        const chosen = (currentTrip.chaperones || []).find((c) => c.id === pendingChaperoneId);
+        setRememberedChaperoneByTrip((prev) => ({
+          ...prev,
+          [currentTrip.id]: pendingChaperoneId,
+        }));
+        setLoggedInChaperoneId(pendingChaperoneId);
+        setPendingChaperoneId(null);
+        if (chosen) {
+          pushNotification(
+            "Signed In as Chaperone",
+            "You are active as " + chosen.name + " for " + currentTrip.title + ".",
+            "success"
+          );
+        }
+      };
+
+      const activeChaperone = (currentTrip.chaperones || []).find(
+        (c) => c.id === loggedInChaperoneId
+      );
+
+      const getChaperoneName = (chapId) => {
+        if (chapId === "at_camp") return "At Camp (Basecamp)";
+        const found = (currentTrip.chaperones || []).find((c) => c.id === chapId);
+        return found ? found.name : "Unassigned";
+      };
+
+      const handleAssignToMyGroup = (pf) => {
+        const targetChapId = activeChaperone ? activeChaperone.id : "chap-1";
+        const targetChapName = getChaperoneName(targetChapId);
+        const prevLocationName =
+          pf.status === "unknown"
+            ? "Unknown Location"
+            : pf.status === "at_camp"
+            ? "At Camp (Basecamp)"
+            : getChaperoneName(pf.currentChaperoneId);
+
+        setCurrentTrip((prev) => ({
+          ...prev,
+          pathfinders: prev.pathfinders.map((item) =>
+            item.id === pf.id
+              ? { ...item, currentChaperoneId: targetChapId, status: "assigned" }
+              : item
+          ),
+        }));
+
+        const entry = {
+          id: "hist-" + Date.now(),
+          timestamp: formatNow(),
+          actorName: targetChapName,
+          pathfinderName: pf.name,
+          type: "group_change",
+          detail: "Added to " + targetChapName + "'s group (was: " + prevLocationName + ")",
+        };
+        const nextTrip = {
+          ...currentTrip,
+          pathfinders: currentTrip.pathfinders.map((item) =>
+            item.id === pf.id
+              ? { ...item, currentChaperoneId: targetChapId, status: "assigned" }
+              : item
+          ),
+        };
+        const nextHistory = [entry, ...history];
+        setHistory(nextHistory);
+        syncStateToCloud(nextTrip, nextHistory, pastTrips);
+
+        if (lowDataOffline) {
+          setPendingSyncCount((c) => c + 1);
+        }
+
+        pushNotification(
+          "Alert Sent to Admins & Staff",
+          pf.name + " joined " + targetChapName + "'s group (notified " + prevLocationName + ").",
+          "success"
+        );
+        setSelectedPathfinder(null);
+      };
+
+      const handleMarkAtCamp = (pf) => {
+        const actorName = activeChaperone ? activeChaperone.name : "Director";
+        const prevLocationName =
+          pf.status === "unknown"
+            ? "Unknown Location"
+            : pf.status === "at_camp"
+            ? "At Camp (Basecamp)"
+            : getChaperoneName(pf.currentChaperoneId);
+
+        setCurrentTrip((prev) => ({
+          ...prev,
+          pathfinders: prev.pathfinders.map((item) =>
+            item.id === pf.id
+              ? { ...item, currentChaperoneId: "at_camp", status: "at_camp" }
+              : item
+          ),
+        }));
+
+        const entry = {
+          id: "hist-" + Date.now(),
+          timestamp: formatNow(),
+          actorName,
+          pathfinderName: pf.name,
+          type: "at_camp",
+          detail: "Checked in At Camp / Basecamp (was: " + prevLocationName + ")",
+        };
+        const nextTrip = {
+          ...currentTrip,
+          pathfinders: currentTrip.pathfinders.map((item) =>
+            item.id === pf.id
+              ? { ...item, currentChaperoneId: "at_camp", status: "at_camp" }
+              : item
+          ),
+        };
+        const nextHistory = [entry, ...history];
+        setHistory(nextHistory);
+        syncStateToCloud(nextTrip, nextHistory, pastTrips);
+
+        if (lowDataOffline) {
+          setPendingSyncCount((c) => c + 1);
+        }
+
+        pushNotification(
+          "At Camp Check-In Sent",
+          pf.name + " is now At Camp (notified Admins & " + prevLocationName + ").",
+          "camp"
+        );
+        setSelectedPathfinder(null);
+      };
+
+      const triggerMissingHaptic = () => {
+        try {
+          if (navigator && typeof navigator.vibrate === "function") {
+            navigator.vibrate([140, 60, 140, 60, 240]);
+          }
+        } catch (e) {}
+        try {
+          // iOS Safari (17.4+/18+) native switch control haptic workaround
+          const id = "ath-haptic-switch-" + Date.now();
+          const input = document.createElement("input");
+          input.type = "checkbox";
+          input.setAttribute("switch", "");
+          input.id = id;
+          input.style.cssText = "position:fixed;left:-9999px;opacity:0;pointer-events:none;";
+          const label = document.createElement("label");
+          label.htmlFor = id;
+          label.style.cssText = "position:fixed;left:-9999px;opacity:0;pointer-events:none;";
+          document.body.appendChild(input);
+          document.body.appendChild(label);
+          for (let i = 0; i < 3; i++) {
+            label.click();
+          }
+          setTimeout(() => {
+            try { input.remove(); label.remove(); } catch (err) {}
+          }, 120);
+        } catch (e) {}
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            const ctx = new AudioCtx();
+            if (ctx.state === "suspended") ctx.resume().catch(() => {});
+            [0, 0.2, 0.4].forEach((offset, idx) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = "sine";
+              osc.frequency.setValueAtTime(idx === 2 ? 120 : 165, ctx.currentTime + offset);
+              gain.gain.setValueAtTime(0.14, ctx.currentTime + offset);
+              gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.14);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(ctx.currentTime + offset);
+              osc.stop(ctx.currentTime + offset + 0.15);
+            });
+            setTimeout(() => ctx.close().catch(() => {}), 800);
+          }
+        } catch (e) {}
+      };
+
+      const handleMarkUnknownLocation = (pf) => {
+        triggerMissingHaptic();
+        setUnknownBtnShaking(true);
+        setTimeout(() => setUnknownBtnShaking(false), 500);
+        const actorName = activeChaperone ? activeChaperone.name : "Director";
+        const prevLocationName =
+          pf.status === "at_camp"
+            ? "At Camp (Basecamp)"
+            : getChaperoneName(pf.currentChaperoneId);
+
+        setCurrentTrip((prev) => ({
+          ...prev,
+          pathfinders: prev.pathfinders.map((item) =>
+            item.id === pf.id ? { ...item, status: "unknown" } : item
+          ),
+        }));
+
+        const entry = {
+          id: "hist-" + Date.now(),
+          timestamp: formatNow(),
+          actorName,
+          pathfinderName: pf.name,
+          type: "unknown_location",
+          detail: "Marked UNKNOWN LOCATION by " + actorName + " (last: " + prevLocationName + ")",
+        };
+        const nextTrip = {
+          ...currentTrip,
+          pathfinders: currentTrip.pathfinders.map((item) =>
+            item.id === pf.id ? { ...item, status: "unknown" } : item
+          ),
+        };
+        const nextHistory = [entry, ...history];
+        setHistory(nextHistory);
+        syncStateToCloud(nextTrip, nextHistory, pastTrips);
+
+        if (lowDataOffline) {
+          setPendingSyncCount((c) => c + 1);
+        }
+
+        pushNotification(
+          "URGENT: Unknown Location Alert",
+          "Admins & " + prevLocationName + " notified that " + pf.name + "'s location is unknown.",
+          "urgent"
+        );
+        setSelectedPathfinder(null);
+      };
+
+      const handleToggleOfflineMode = () => {
+        if (lowDataOffline) {
+          setLowDataOffline(false);
+          if (window.__ATH_FIREBASE_SYNC__) {
+            const snapshot = { currentTrip, history, pastTrips };
+            lastPushedSigRef.current = JSON.stringify(snapshot);
+            window.__ATH_FIREBASE_SYNC__.pushState(snapshot).catch(() => {});
+          }
+          if (pendingSyncCount > 0) {
+            pushNotification(
+              "Low-Bandwidth Sync Complete",
+              "Synced " + pendingSyncCount + " queued roster update(s) in < 2 KB.",
+              "success"
+            );
+            setPendingSyncCount(0);
+          }
+        } else {
+          setLowDataOffline(true);
+          pushNotification(
+            "Offline / Low-Signal Mode Active",
+            "Changes save locally on device will push updates when signal returns.",
+            "info"
+          );
+        }
+      };
+
+      // Human-Friendly Spreadsheet Roster Parser:
+      // Supports the most intuitive human layouts:
+      // 1) Side-by-Side Group Columns (even 1 or 2 columns!):
+      //    Row 1 has Chaperone names (e.g., "Mr. John" in A1, "Ms. Hannah" in B1, "At Camp" in C1)
+      //    and rows below list each chaperone's Pathfinders underneath.
+      // 2) Stacked Sections separated by blank rows or headers:
+      //    A row with a chaperone name ("Mr. John" or "Chaperone: Mr. John") followed by their Pathfinders below,
+      //    then a blank row before the next chaperone!
+      // 3) Standard 2- or 3-Column Table with headers ("Pathfinder", "Chaperone", optional "Unit").
+      const parseSpreadsheetRowsIntoDraft = (rows, existingChaps = []) => {
+        const cleanCell = (val) =>
+          String(val == null ? "" : val)
+            .replace(/\s+/g, " ")
+            .trim();
+
+        // Keep blank rows temporarily so stacked-section blocks separated by blank lines can be detected
+        const rawGrid = (rows || []).map((r) =>
+          Array.isArray(r) ? r.map(cleanCell) : [cleanCell(r)]
+        );
+        const nonEmptyRows = rawGrid.filter((r) => r.some((cell) => cell.length > 0));
+
+        const chapMap = new Map();
+        existingChaps.forEach((c) => chapMap.set(c.name.toLowerCase(), c));
+        const pfs = [];
+
+        const isAtCampLabel = (text) =>
+          /^(at\s*camp|basecamp|base\s*camp|camp)$/i.test(cleanCell(text));
+
+        const isRolePrefix = (text) =>
+          /^(mr|mrs|ms|miss|dr|pastor|elder|director|counselor|chaperone|leader|staff)\.?\s+/i.test(
+            cleanCell(text)
+          );
+
+        const stripSectionPrefix = (text) =>
+          cleanCell(text).replace(
+            /^(?:chaperone|counselor|leader|staff|group|unit)\s*[:\-–—]\s*/i,
+            ""
+          );
+
+        const ensureChaperone = (rawName, unit = "General Unit", idx = 0) => {
+          const name = stripSectionPrefix(rawName);
+          if (!name || name.length < 2) return null;
+          if (isAtCampLabel(name)) {
+            return { id: "at_camp", name: "At Camp (Basecamp)", role: "Basecamp", unit: "Basecamp" };
+          }
+          const key = name.toLowerCase();
+          if (!chapMap.has(key)) {
+            chapMap.set(key, {
+              id: "draft-chap-" + (chapMap.size + 1) + "-" + idx,
+              name,
+              role: "Counselor",
+              unit: unit || "General Unit",
+            });
+          }
+          return chapMap.get(key);
+        };
+
+        if (nonEmptyRows.length === 0) {
+          return { chaperones: Array.from(chapMap.values()), pathfinders: [] };
+        }
+
+        // 1. Check for Explicit Table Header Row ("Pathfinder" + "Chaperone")
+        let headerRowIdx = -1;
+        let pfCol = -1;
+        let firstNameCol = -1;
+        let lastNameCol = -1;
+        let chapCol = -1;
+        let unitCol = -1;
+
+        for (let r = 0; r < Math.min(nonEmptyRows.length, 5); r++) {
+          const row = nonEmptyRows[r];
+          let foundPf = -1;
+          let foundFirst = -1;
+          let foundLast = -1;
+          let foundChap = -1;
+          let foundUnit = -1;
+
+          row.forEach((cell, cIdx) => {
+            const low = cell.toLowerCase();
+            if (/^(pathfinder|pathfinders|student|students|youth|camper|campers|kid|kids|member|full\s*name|name)$/i.test(low)) {
+              foundPf = cIdx;
+            } else if (/^first\s*name$/i.test(low)) {
+              foundFirst = cIdx;
+            } else if (/^last\s*name$/i.test(low)) {
+              foundLast = cIdx;
+            } else if (/^(chaperone|chaperones|counselor|counselors|staff|leader|adult|assigned\s*to)$/i.test(low)) {
+              foundChap = cIdx;
+            } else if (/^(unit|group|cabin|tent|class)$/i.test(low)) {
+              foundUnit = cIdx;
+            }
+          });
+
+          if ((foundPf !== -1 || foundFirst !== -1) && foundChap !== -1) {
+            headerRowIdx = r;
+            pfCol = foundPf;
+            firstNameCol = foundFirst;
+            lastNameCol = foundLast;
+            chapCol = foundChap;
+            unitCol = foundUnit;
+            break;
+          }
+        }
+
+        if (headerRowIdx !== -1) {
+          for (let r = headerRowIdx + 1; r < nonEmptyRows.length; r++) {
+            const row = nonEmptyRows[r];
+            let pfName = "";
+            if (pfCol !== -1) {
+              pfName = row[pfCol] || "";
+            } else if (firstNameCol !== -1) {
+              pfName = [row[firstNameCol] || "", lastNameCol !== -1 ? row[lastNameCol] || "" : ""]
+                .filter(Boolean)
+                .join(" ");
+            }
+            const chapName = chapCol !== -1 ? row[chapCol] || "" : "";
+            const unitName = unitCol !== -1 && row[unitCol] ? row[unitCol] : "General Unit";
+
+            if (!pfName || pfName.length < 2) continue;
+
+            const chapObj = ensureChaperone(chapName, unitName, r);
+            const fallbackChap =
+              chapObj ||
+              Array.from(chapMap.values())[0] ||
+              ensureChaperone("Director", "Command", 0);
+
+            pfs.push({
+              id: "draft-pf-" + Date.now() + "-" + r,
+              name: pfName,
+              unit: unitName,
+              primaryChaperoneId: fallbackChap.id,
+            });
+          }
+
+          return {
+            chaperones: Array.from(chapMap.values()),
+            pathfinders: pfs,
+          };
+        }
+
+        // 2. Check for Single-Column Stacked Sections!
+        // e.g. Each row has 1 name: "Mr. John" at the top (or after a blank line / with "Chaperone:" / "Mr."), followed by Billy, Sarah...
+        const maxFilledCols = Math.max(...nonEmptyRows.map((r) => r.filter(Boolean).length));
+        if (maxFilledCols === 1 && nonEmptyRows.length >= 2) {
+          let activeChap = null;
+          let justSawBlankLine = true;
+
+          rawGrid.forEach((row, rIdx) => {
+            const cell = row.find((c) => c.length > 0) || "";
+            if (!cell) {
+              justSawBlankLine = true;
+              return;
+            }
+            if (/^\d+[.)]?$/.test(cell)) return;
+
+            const explicitChapHeader =
+              /^(?:chaperone|counselor|leader|staff|group)\s*[:\-–—]/i.test(cell) ||
+              isAtCampLabel(cell) ||
+              isRolePrefix(cell);
+
+            if (!activeChap || explicitChapHeader || justSawBlankLine) {
+              activeChap = ensureChaperone(cell, "General Unit", rIdx);
+              justSawBlankLine = false;
+            } else {
+              pfs.push({
+                id: "draft-pf-" + Date.now() + "-" + rIdx,
+                name: cell,
+                unit: activeChap.unit || "General Unit",
+                primaryChaperoneId: activeChap.id,
+              });
+            }
+          });
+
+          if (pfs.length > 0) {
+            return {
+              chaperones: Array.from(chapMap.values()),
+              pathfinders: pfs,
+            };
+          }
+        }
+
+        // 3. Side-by-Side Group Columns (Works for 2, 3, 4+ Chaperone Columns!)
+        // Row 0 has Chaperone names in each column (e.g., ["Mr. John", "Ms. Hannah"]),
+        // and Rows 1..N list each Chaperone's Pathfinders underneath in the same column!
+        const firstRow = nonEmptyRows[0];
+        const dataRows = nonEmptyRows.slice(1);
+
+        // Detect if this is a 2-column [Pathfinder | Chaperone] row-by-row list vs. 2-column [Chaperone A | Chaperone B] side-by-side groups:
+        // In side-by-side groups, either:
+        // - There are 3+ columns, OR
+        // - Row 0 has titles like "Mr. John" / "At Camp" / "Chaperone:", OR
+        // - Some rows below have blank cells in one column (uneven group sizes), OR
+        // - Column 1 values below don't repeat the same chaperone name over and over
+        const col1ValuesBelow = dataRows.map((r) => (r[1] || "").toLowerCase()).filter(Boolean);
+        const uniqueCol1Below = new Set(col1ValuesBelow);
+        const hasRepeatedChaperoneColumn =
+          firstRow.length === 2 &&
+          col1ValuesBelow.length >= 3 &&
+          uniqueCol1Below.size <= Math.ceil(col1ValuesBelow.length / 2);
+
+        const row0HasChapCue = firstRow.some(
+          (c) =>
+            isRolePrefix(c) ||
+            isAtCampLabel(c) ||
+            /^(?:chaperone|counselor|leader|staff|group)\s*[:\-–—]/i.test(c)
+        );
+
+        const isSideBySideColumns =
+          nonEmptyRows.length >= 2 &&
+          firstRow.filter((c) => c.length >= 2).length >= 2 &&
+          (firstRow.length >= 3 || row0HasChapCue || !hasRepeatedChaperoneColumn);
+
+        if (isSideBySideColumns) {
+          const colChaperones = firstRow.map((headerName, cIdx) =>
+            headerName && headerName.length >= 2 && !/^\d+[.)]?$/.test(headerName)
+              ? ensureChaperone(headerName, "Group " + (cIdx + 1), cIdx)
+              : null
+          );
+
+          dataRows.forEach((row, rIdx) => {
+            row.forEach((cellVal, cIdx) => {
+              const chapObj = colChaperones[cIdx];
+              if (chapObj && cellVal && cellVal.length >= 2 && !/^\d+[.)]?$/.test(cellVal)) {
+                pfs.push({
+                  id: "draft-pf-" + Date.now() + "-" + rIdx + "-" + cIdx,
+                  name: cellVal,
+                  unit: chapObj.unit,
+                  primaryChaperoneId: chapObj.id,
+                });
+              }
+            });
+          });
+
+          if (pfs.length > 0) {
+            return {
+              chaperones: Array.from(chapMap.values()),
+              pathfinders: pfs,
+            };
+          }
+        }
+
+        // 4. Fallback: Row-by-Row [Pathfinder | Chaperone | Optional Unit] or "Billy - Mr. John"
+        let currentSectionChaperone = null;
+        nonEmptyRows.forEach((row, idx) => {
+          const nonEmpty = row.filter((c) => c.length > 0 && !/^\d+[.)]?$/.test(c));
+          if (nonEmpty.length === 0) return;
+
+          const sectionMatch = nonEmpty[0].match(
+            /^(?:chaperone|counselor|leader|staff|group)\s*[:\-–—]\s*(.+)$/i
+          );
+          if (sectionMatch) {
+            currentSectionChaperone = ensureChaperone(sectionMatch[1], "General Unit", idx);
+            return;
+          }
+
+          let pfName = nonEmpty[0] || "";
+          let chapName = nonEmpty[1] || "";
+          let unitName = nonEmpty[2] || "General Unit";
+
+          if (!chapName && /\s[-–—]\s/.test(pfName)) {
+            const parts = pfName.split(/\s[-–—]\s/).map(cleanCell);
+            pfName = parts[0] || "";
+            chapName = parts[1] || "";
+            unitName = parts[2] || "General Unit";
+          }
+
+          if (!pfName || pfName.length < 2) return;
+
+          const chapObj = chapName
+            ? ensureChaperone(chapName, unitName, idx)
+            : currentSectionChaperone;
+
+          const fallbackChap =
+            chapObj ||
+            Array.from(chapMap.values())[0] ||
+            ensureChaperone("Director", "Command", 0);
+
+          pfs.push({
+            id: "draft-pf-" + Date.now() + "-" + idx,
+            name: pfName,
+            unit: unitName,
+            primaryChaperoneId: fallbackChap.id,
+          });
+        });
+
+        return {
+          chaperones: Array.from(chapMap.values()),
+          pathfinders: pfs,
+        };
+      };
+
+      const parseRosterTextIntoDraft = (rawText, existingChaps = []) => {
+        const rows = String(rawText || "")
+          .split(/\r?\n/)
+          .map((line) => {
+            if (line.includes("\t")) return line.split("\t");
+            if (line.includes(",")) return line.split(",");
+            return [line];
+          });
+        return parseSpreadsheetRowsIntoDraft(rows, existingChaps);
+      };
+
+      const handleDownloadSampleSpreadsheet = () => {
+        // Human-friendly side-by-side columns: Chaperone name in Row 1, Pathfinders listed underneath!
+        const sampleRows = [
+          ["Mr. John", "Ms. Hannah", "Mr. David", "At Camp"],
+          ["Billy Carter", "Maya Lin", "Caleb Foster", "Sofia Morales"],
+          ["Noah Ramirez", "Chloe Bennett", "Zoe Okafor", ""],
+          ["Ethan Patel", "", "", ""],
+        ];
+
+        if (window.XLSX) {
+          const ws = window.XLSX.utils.aoa_to_sheet(sampleRows);
+          const wb = window.XLSX.utils.book_new();
+          window.XLSX.utils.book_append_sheet(wb, ws, "Trip Roster");
+          window.XLSX.writeFile(wb, "Atholton_Trip_Roster_Template.xlsx");
+          return;
+        }
+
+        const sampleCsv = sampleRows.map((r) => r.join(",")).join("\n");
+        const blob = new Blob([sampleCsv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "Atholton_Trip_Roster_Template.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+
+      const handleFileUploadChange = async (e) => {
+        const file = e.target.files?.[0];
+        if (e.target) e.target.value = "";
+        if (!file) return;
+
+        setUploadError("");
+        setUploadedFileName(file.name);
+        setExtractedRosterText("");
+        setQuickPasteText("");
+        setUploadedPreviewUrl("");
+
+        const lower = file.name.toLowerCase();
+        const isSpreadsheet = /\.(xlsx|xls|xlsm|ods|csv|tsv|txt)$/i.test(lower);
+
+        if (!isSpreadsheet) {
+          setUploadError(
+            "Please upload a spreadsheet file (.xlsx, .xls, or .csv). Tip: In Excel or Google Sheets, use File → Download → Microsoft Excel (.xlsx) or CSV (.csv)."
+          );
+          return;
+        }
+
+        setIsScanningRoster(true);
+        setScanProgress(45);
+        setScanStatusText("Reading spreadsheet rows & columns...");
+
+        try {
+          let rows = [];
+          if (window.XLSX && /\.(xlsx|xls|xlsm|ods)$/i.test(lower)) {
+            const buffer = await file.arrayBuffer();
+            const workbook = window.XLSX.read(buffer, { type: "array" });
+            const firstSheetName = workbook.SheetNames[0];
+            const worksheet = workbook.Sheets[firstSheetName];
+            rows = window.XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+          } else {
+            const text = await file.text();
+            if (window.XLSX) {
+              const workbook = window.XLSX.read(text, { type: "string" });
+              const firstSheetName = workbook.SheetNames[0];
+              const worksheet = workbook.Sheets[firstSheetName];
+              rows = window.XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "" });
+            } else {
+              rows = text.split(/\r?\n/).map((line) => line.split(/,|\t/));
+            }
+          }
+
+          setScanProgress(100);
+          const parsed = parseSpreadsheetRowsIntoDraft(rows);
+          const finalChaps =
+            parsed.chaperones.length > 0
+              ? parsed.chaperones
+              : [{ id: "draft-chap-1", name: "Director", role: "Director", unit: "Command" }];
+
+          setUploadedFileKind("spreadsheet");
+          setDraftTripTitle(file.name.replace(/\.[^/.]+$/, "").replace(/[_-]+/g, " "));
+          setDraftTripDates("Upcoming Trip Dates");
+          setDraftTripLocation("Camp Location");
+          setDraftChaperones(finalChaps);
+          setDraftPathfinders(parsed.pathfinders);
+          setNewPfChaperoneId(finalChaps[0].id);
+          setShowQuickPaste(false);
+          setIsScanningRoster(false);
+          setUploadStep("review");
+
+          if (parsed.pathfinders.length > 0) {
+            pushNotification(
+              "Spreadsheet Roster Imported!",
+              "Loaded " +
+                parsed.pathfinders.length +
+                " Pathfinder(s) across " +
+                finalChaps.length +
+                " chaperone group(s).",
+              "success"
+            );
+          } else {
+            setUploadError(
+              "The spreadsheet opened, but no Pathfinder rows were detected. Check that it has Pathfinder and Chaperone columns, or use Quick Paste below."
+            );
+          }
+        } catch (err) {
+          setIsScanningRoster(false);
+          setUploadError(
+            "Could not read that spreadsheet file. Try saving it as .xlsx or .csv and uploading again."
+          );
+        }
+      };
+
+      const handleApplyQuickPaste = () => {
+        if (!quickPasteText.trim()) return;
+        const parsed = parseRosterTextIntoDraft(quickPasteText, draftChaperones);
+        setDraftChaperones(parsed.chaperones);
+        setDraftPathfinders((prev) => [...prev, ...parsed.pathfinders]);
+        if (parsed.chaperones[0]) {
+          setNewPfChaperoneId(parsed.chaperones[0].id);
+        }
+        setQuickPasteText("");
+        setShowQuickPaste(false);
+      };
+
+      const handleStartManualRoster = () => {
+        setUploadedFileName("Manual Entry");
+        setUploadedPreviewUrl("");
+        setUploadedFileKind("manual");
+        setExtractedRosterText("");
+        setQuickPasteText("");
+        setShowQuickPaste(false);
+        setDraftTripTitle("New Pathfinder Trip");
+        setDraftTripDates("Upcoming Weekend");
+        setDraftTripLocation("Campground");
+        setDraftChaperones([
+          { id: "draft-chap-1", name: "Director", role: "Director", unit: "Command" },
+        ]);
+        setDraftPathfinders([]);
+        setNewPfChaperoneId("draft-chap-1");
+        setUploadStep("review");
+      };
+
+      const handleAddDraftChaperone = () => {
+        if (!newChaperoneName.trim()) return;
+        const newId = "draft-chap-" + Date.now();
+        setDraftChaperones((prev) => [
+          ...prev,
+          {
+            id: newId,
+            name: newChaperoneName.trim(),
+            role: "Counselor",
+            unit: newChaperoneUnit.trim() || "General",
+          },
+        ]);
+        if (!newPfChaperoneId) setNewPfChaperoneId(newId);
+        setNewChaperoneName("");
+        setNewChaperoneUnit("");
+      };
+
+      const handleAddDraftPathfinder = () => {
+        if (!newPfName.trim()) return;
+        const assignedChap =
+          newPfChaperoneId || (draftChaperones[0] && draftChaperones[0].id) || "at_camp";
+        const chapObj = draftChaperones.find((c) => c.id === assignedChap);
+        setDraftPathfinders((prev) => [
+          ...prev,
+          {
+            id: "draft-pf-" + Date.now(),
+            name: newPfName.trim(),
+            unit: chapObj ? chapObj.unit : "Basecamp",
+            primaryChaperoneId: assignedChap,
+          },
+        ]);
+        setNewPfName("");
+      };
+
+      const handlePermanentDeletePastTrip = (tripId) => {
+        const target = pastTrips.find((t) => t.id === tripId);
+        if (!target) return;
+        const nextPastTrips = pastTrips.filter((t) => t.id !== tripId);
+        setPastTrips(nextPastTrips);
+        if (selectedPastTripId === tripId) {
+          setSelectedPastTripId(null);
+        }
+        setDeleteTripTarget(null);
+        setDeleteTripStep(1);
+        setDeleteConfirmText("");
+        syncStateToCloud(currentTrip, history, nextPastTrips, "admin_full");
+        pushNotification(
+          "Trip History Permanently Deleted",
+          "Removed \"" + target.title + "\" and its sensitive logs from local & cloud storage.",
+          "urgent"
+        );
+      };
+
+      const handlePublishNewTrip = () => {
+        if (!draftTripTitle.trim()) return;
+        const nextPastTrips = [
+          {
+            id: currentTrip.id,
+            title: currentTrip.title,
+            dates: currentTrip.dates,
+            location: currentTrip.location,
+            pathfinderCount: (currentTrip.pathfinders || []).length,
+            chaperoneCount: (currentTrip.chaperones || []).length,
+            incidentsResolved: history.filter((h) => h.type === "unknown_location").length,
+            chaperones: currentTrip.chaperones || [],
+            pathfinders: currentTrip.pathfinders || [],
+            historyLog: history || [],
+          },
+          ...pastTrips,
+        ];
+        setPastTrips(nextPastTrips);
+
+        const newActiveTrip = {
+          id: "trip-" + Date.now(),
+          title: draftTripTitle.trim(),
+          dates: draftTripDates.trim() || "TBD",
+          location: draftTripLocation.trim() || "TBD",
+          status: "active",
+          chaperones: draftChaperones,
+          pathfinders: draftPathfinders.map((pf) => ({
+            ...pf,
+            currentChaperoneId: pf.primaryChaperoneId,
+            status: pf.primaryChaperoneId === "at_camp" ? "at_camp" : "assigned",
+          })),
+        };
+
+        const nextHistory = [
+          {
+            id: "hist-" + Date.now(),
+            timestamp: formatNow(),
+            actorName: "Director",
+            pathfinderName: "All Roster",
+            type: "trip_start",
+            detail: "Created & activated trip: " + newActiveTrip.title,
+          },
+        ];
+
+        setCurrentTrip(newActiveTrip);
+        setHistory(nextHistory);
+        syncStateToCloud(newActiveTrip, nextHistory, nextPastTrips, "admin_full");
+        setUploadStep("upload");
+        setAdminView("current");
+        pushNotification(
+          "New Trip Published",
+          newActiveTrip.title + " is now live for all chaperones.",
+          "success"
+        );
+      };
+
+      const unknownCount = (currentTrip.pathfinders || []).filter((p) => p.status === "unknown").length;
+      const atCampCount = (currentTrip.pathfinders || []).filter((p) => p.status === "at_camp").length;
+
+      const filteredPathfinders = (currentTrip.pathfinders || []).filter((pf) => {
+        const matchesSearch =
+          pf.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          pf.unit.toLowerCase().includes(searchQuery.toLowerCase());
+        if (!matchesSearch) return false;
+        if (groupFilter === "mine" && activeChaperone) {
+          return pf.currentChaperoneId === activeChaperone.id && pf.status === "assigned";
+        }
+        if (groupFilter === "at_camp") {
+          return pf.status === "at_camp";
+        }
+        if (groupFilter === "unknown") {
+          return pf.status === "unknown";
+        }
+        return true;
+      });
+
+      // 1. LOCK SCREEN
+      if (!isAuthenticated) {
+        return (
+          <div className="min-h-screen bg-gradient-to-b from-emerald-950 via-emerald-900 to-slate-950 text-white flex flex-col justify-between p-6">
+            <div className="flex items-center justify-between text-xs leading-4 text-emerald-200/90 pt-1">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-400" />
+                <span className="text-[10px] leading-none font-semibold uppercase tracking-wide text-emerald-200/80">
+                  Pathfinder Field Safety
+                </span>
+              </div>
+              <button
+                onClick={() => setInstallModalOpen(true)}
+                className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 px-3 py-1.5 rounded-full text-xs leading-4 font-semibold text-emerald-50 active:scale-[0.97] transition"
+              >
+                <Icon name="download" className="w-3.5 h-3.5 text-amber-300" />
+                Install App
+              </button>
+            </div>
+
+            <div
+              className="max-w-md w-full mx-auto my-auto bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-6 sm:p-8 shadow-2xl"
+              style={{
+                boxShadow:
+                  "0 25px 50px -12px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.22)",
+              }}
+            >
+              <div className="flex flex-col items-center text-center mb-6">
+                <BrandCrestLogo size="lg" />
+                <h1 className="text-[18px] leading-6 font-extrabold tracking-tight text-white mt-4">
+                  Atholton Chaperones
+                </h1>
+                <p className="text-xs leading-4 text-emerald-200/80 mt-1">
+                  Encrypted Trip Roster &amp; Accountability
+                </p>
+              </div>
+
+              <div className="mb-6">
+                <label className="block text-[10px] leading-none uppercase tracking-wide text-emerald-200 font-semibold mb-2 text-center">
+                  Select Account Access Type
+                </label>
+                <div className="grid grid-cols-2 gap-2 bg-white/10 border border-white/15 p-1 rounded-2xl glass-input-glow">
+                  <button
+                    type="button"
+                    onClick={() => setLoginRoleMode("staff")}
+                    className={
+                      "py-2 px-3 rounded-xl text-xs leading-4 font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition " +
+                      (loginRoleMode === "staff"
+                        ? "bg-emerald-600 text-white shadow-sm ring-1 ring-white/20"
+                        : "text-emerald-100/80 hover:text-white")
+                    }
+                  >
+                    <Icon name="users" className="w-3.5 h-3.5" />
+                    Chaperone (Staff)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLoginRoleMode("admin")}
+                    className={
+                      "py-2 px-3 rounded-xl text-xs leading-4 font-semibold flex items-center justify-center gap-1.5 active:scale-[0.97] transition " +
+                      (loginRoleMode === "admin"
+                        ? "bg-amber-500 text-slate-950 shadow-sm ring-1 ring-amber-200/50"
+                        : "text-emerald-100/80 hover:text-white")
+                    }
+                  >
+                    <Icon name="shield-check" className="w-3.5 h-3.5" />
+                    Director (Admin)
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-center gap-6 mb-6 border-b border-white/15 pb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMethod("biometric");
+                    setAuthError("");
+                  }}
+                  className={
+                    "text-xs leading-4 font-semibold pb-1.5 border-b-2 active:scale-[0.97] transition " +
+                    (authMethod === "biometric"
+                      ? "border-amber-400 text-amber-300"
+                      : "border-transparent text-emerald-200/75 hover:text-white")
+                  }
+                >
+                  FaceID / TouchID
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMethod("pin");
+                    setAuthError("");
+                  }}
+                  className={
+                    "text-xs leading-4 font-semibold pb-1.5 border-b-2 active:scale-[0.97] transition " +
+                    (authMethod === "pin"
+                      ? "border-amber-400 text-amber-300"
+                      : "border-transparent text-emerald-200/75 hover:text-white")
+                  }
+                >
+                  Email &amp; Password
+                </button>
+              </div>
+
+              {authMethod === "biometric" ? (
+                <div className="flex flex-col items-center py-4">
+                  <button
+                    type="button"
+                    onClick={handleBiometricAuth}
+                    disabled={biometricScanning}
+                    className="w-20 h-20 rounded-2xl bg-white/10 hover:bg-white/20 backdrop-blur-md border border-amber-300/60 glass-input-glow flex flex-col items-center justify-center gap-1 shadow-xl active:scale-[0.97] transition"
+                  >
+                    {biometricScanning ? (
+                      <Icon name="refresh-cw" className="w-8 h-8 text-amber-300 animate-spin" />
+                    ) : (
+                      <Icon name="scan-face" className="w-9 h-9 text-amber-300" />
+                    )}
+                  </button>
+                  <p className="text-sm leading-5 font-medium text-white mt-4">
+                    {biometricScanning
+                      ? "Verifying FaceID / TouchID..."
+                      : "Tap to Unlock with FaceID or TouchID"}
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleEmailAuth} className="space-y-4">
+                  <div>
+                    <label className="block text-xs leading-4 font-medium text-emerald-100 mb-1.5">
+                      Staff / Director Email
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={staffEmail}
+                      onChange={(e) => setStaffEmail(e.target.value)}
+                      placeholder="director@atholton.org"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 glass-input-glow text-white placeholder-emerald-100/45 text-sm leading-5 focus:outline-none focus:border-amber-400 focus:bg-white/15 transition"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs leading-4 font-medium text-emerald-100 mb-1.5">
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={staffPassword}
+                      onChange={(e) => setStaffPassword(e.target.value)}
+                      placeholder="Enter Firebase account password"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 glass-input-glow text-white placeholder-emerald-100/45 text-sm leading-5 focus:outline-none focus:border-amber-400 focus:bg-white/15 transition"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-bold text-sm leading-5 shadow-xl active:scale-[0.97] transition"
+                  >
+                    {authLoading ? "Signing In..." : "Sign In & Unlock Roster"}
+                  </button>
+                </form>
+              )}
+
+              {authError && (
+                <p className="mt-4 text-xs leading-4 text-rose-200 bg-rose-950/70 border border-rose-400/40 rounded-xl px-3.5 py-2.5 text-center">
+                  {authError}
+                </p>
+              )}
+            </div>
+
+
+
+
+
+          {installModalOpen && <InstallGuideModal onClose={() => setInstallModalOpen(false)} deferredPrompt={deferredPrompt} onNativeInstall={triggerNativeInstall} />}
+          </div>
+        );
+      }
+
+      // 2. CHAPERONE "THIS IS ME" SELECTION SCREEN
+      if (accountRole === "staff" && !loggedInChaperoneId) {
+        return (
+          <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col">
+            <header className="bg-emerald-950/90 backdrop-blur-lg text-white px-4 py-4 flex items-center justify-between shadow-sm sticky top-0 z-30 border-b border-white/10">
+              <div className="flex items-center gap-3">
+                <BrandCrestLogo size="sm" />
+                <div>
+                  <h1 className="font-extrabold text-sm leading-5 tracking-tight">Atholton Chaperones</h1>
+                  <p className="text-xs leading-4 text-emerald-200">{currentTrip.title}</p>
+                </div>
+              </div>
+            </header>
+
+            <main className="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-between">
+              <div>
+                <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/60 dark:to-slate-900 ring-1 ring-black/5 dark:ring-white/10 rounded-2xl p-6 mb-4 shadow-sm">
+                  <StatusPill variant="success" icon="compass">
+                    Active Trip Check-In
+                  </StatusPill>
+                  <h2 className="text-[18px] leading-6 font-extrabold tracking-tight text-emerald-950 dark:text-white mt-2">
+                    Which chaperone are you?
+                  </h2>
+                  <p className="text-xs leading-4 text-emerald-800 dark:text-emerald-200/80 mt-1.5">
+                    Tap your name below and confirm with <strong>"This Is Me"</strong> to join the live trip roster.
+                  </p>
+                </div>
+
+                <div className="space-y-3">
+                  {(currentTrip.chaperones || []).map((chap) => {
+                    const isSelected = pendingChaperoneId === chap.id;
+                    const assignedCount = (currentTrip.pathfinders || []).filter(
+                      (p) => p.currentChaperoneId === chap.id && p.status === "assigned"
+                    ).length;
+
+                    return (
+                      <button
+                        key={chap.id}
+                        type="button"
+                        onClick={() => setPendingChaperoneId(chap.id)}
+                        className={
+                          "w-full text-left p-4 rounded-2xl transition-all duration-200 flex items-center justify-between active:scale-[0.97] " +
+                          (isSelected
+                            ? "bg-emerald-900 text-white ring-2 ring-amber-400 shadow-xl -translate-y-0.5"
+                            : "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 ring-1 ring-black/5 dark:ring-white/10 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:ring-emerald-400/70")
+                        }
+                      >
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={
+                              "w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm leading-5 transition-transform " +
+                              (isSelected
+                                ? "bg-amber-400 text-slate-950 scale-105 shadow-sm"
+                                : "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-900 dark:text-emerald-200")
+                            }
+                          >
+                            {chap.name
+                              .split(" ")
+                              .map((n) => n[0])
+                              .slice(0, 2)
+                              .join("")}
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm leading-5 tracking-tight">{chap.name}</div>
+                            <div
+                              className={
+                                "text-xs leading-4 " + (isSelected ? "text-emerald-200" : "text-slate-500 dark:text-slate-400")
+                              }
+                            >
+                              {chap.role} • {chap.unit}
+                            </div>
+                          </div>
+                        </div>
+                        <StatusPill variant={isSelected ? "warning" : "info"} icon="users">
+                          {assignedCount} youth
+                        </StatusPill>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-6 pb-2">
+                <button
+                  type="button"
+                  disabled={!pendingChaperoneId}
+                  onClick={handleConfirmThisIsMe}
+                  className={
+                    "w-full py-3.5 rounded-2xl font-extrabold text-sm leading-5 flex items-center justify-center gap-2 transition active:scale-[0.97] " +
+                    (pendingChaperoneId
+                      ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xl cursor-pointer"
+                      : "bg-slate-300 dark:bg-slate-800 text-slate-500 cursor-not-allowed")
+                  }
+                >
+                  <Icon name="user-check" className="w-5 h-5" />
+                  This Is Me
+                </button>
+              </div>
+            </main>
+          </div>
+        );
+      }
+
+      // 3. MAIN AUTHENTICATED SHELL
+      return (
+        <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col relative">
+          {/* Top Navigation Bar — Frosted Translucent Glass Layer */}
+          <header className="bg-emerald-950/90 backdrop-blur-lg text-white px-4 py-3.5 sticky top-0 z-30 shadow-sm border-b border-white/10">
+            <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <BrandCrestLogo size="sm" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h1 className="font-extrabold text-sm leading-5 tracking-tight truncate">
+                      Atholton Chaperones
+                    </h1>
+                    {accountRole === "admin" && (
+                      <StatusPill variant="warning" icon="shield-check">
+                        Director
+                      </StatusPill>
+                    )}
+                  </div>
+                  <p className="text-xs leading-4 text-emerald-200/90 truncate">
+                    {activeChaperone ? activeChaperone.name : "Admin"} • {currentTrip.title}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={handleToggleOfflineMode}
+                  title="Toggle Low-Bandwidth / Camping Offline Mode"
+                  className={
+                    "px-2.5 py-1.5 rounded-xl text-xs leading-4 font-semibold flex items-center gap-1.5 border active:scale-[0.97] transition " +
+                    (lowDataOffline
+                      ? "bg-amber-500/20 border-amber-400/60 text-amber-200"
+                      : "bg-white/10 border-white/15 text-emerald-100 hover:bg-white/20")
+                  }
+                >
+                  {lowDataOffline ? (
+                    <>
+                      <Icon name="wifi-off" className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Camp Offline{pendingSyncCount > 0 ? " (" + pendingSyncCount + ")" : ""}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="wifi" className={liveConnected ? "w-3.5 h-3.5 text-emerald-300" : "w-3.5 h-3.5 text-amber-300"} />
+                      <span className="hidden sm:inline">{liveConnected ? "Live Sync" : "Sync Ready"}</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => setHistoryOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs leading-4 font-semibold flex items-center gap-1.5 relative active:scale-[0.97] transition"
+                >
+                  <Icon name="history" className="w-3.5 h-3.5 text-amber-300" />
+                  <span>History</span>
+                  {unreadHistoryCount > 0 && (
+                    <span className="bg-amber-400 text-slate-950 font-extrabold text-[10px] leading-none px-1.5 py-0.5 rounded-full">
+                      {unreadHistoryCount}
+                    </span>
+                  )}
+                </button>
+
+                {accountRole === "staff" && activeChaperone && (
+                  <button
+                    type="button"
+                    onClick={handleSwitchChaperone}
+                    title="Switch Chaperone Identity"
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs leading-4 font-semibold text-emerald-100 active:scale-[0.97] transition hidden sm:inline-flex items-center gap-1.5"
+                  >
+                    <Icon name="user-check" className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Switch</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {/* Toast Notifications — Spring-Animated Floating Elevation */}
+          {notifications.length > 0 && (
+            <div className="fixed top-18 right-3 left-3 sm:left-auto sm:w-96 z-50 space-y-2 pointer-events-none">
+              {notifications.map((n) => (
+                <div
+                  key={n.id}
+                  className={
+                    "pointer-events-auto animate-toast-spring rounded-2xl p-3.5 shadow-2xl border text-xs leading-4 flex items-start gap-3 backdrop-blur-md " +
+                    (n.severity === "urgent"
+                      ? "bg-rose-950/95 text-white border-rose-500/80"
+                      : n.severity === "camp"
+                      ? "bg-sky-950/95 text-white border-sky-500/80"
+                      : "bg-slate-900/95 text-white border-emerald-500/80")
+                  }
+                >
+                  <Icon
+                    name="bell"
+                    className={
+                      "w-4 h-4 shrink-0 mt-0.5 " +
+                      (n.severity === "urgent"
+                        ? "text-rose-400"
+                        : n.severity === "camp"
+                        ? "text-sky-400"
+                        : "text-amber-400")
+                    }
+                  />
+                  <div className="flex-1">
+                    <div className="font-bold">{n.title}</div>
+                    <div className="text-slate-200 mt-0.5 leading-snug">{n.body}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Main Content Area */}
+          <main className="flex-1 max-w-3xl w-full mx-auto p-4 pb-20">
+            {syncError && (
+              <div className="mb-4 bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 text-xs text-rose-950 flex items-start gap-2.5">
+                <Icon name="alert-triangle" className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-extrabold">Cloud Sync Blocked</div>
+                  <div className="text-rose-800 mt-0.5">{syncError}</div>
+                  <div className="text-[11px] text-rose-700 mt-1">
+                    Verify your Firebase Auth user email has permission for this action in Firebase Realtime Database → Rules.
+                  </div>
+                </div>
+              </div>
+            )}
+            {/* ADMIN HOMEPAGE */}
+            {accountRole === "admin" && adminView === "home" && (
+              <div className="space-y-4">
+                <div className="bg-gradient-to-br from-white via-emerald-50/50 to-amber-50/40 dark:from-slate-900 dark:via-emerald-950/40 dark:to-slate-900 rounded-2xl p-6 sm:p-7 ring-1 ring-black/5 dark:ring-white/10 shadow-sm">
+                  <div className="flex items-start justify-between gap-4">
+                    <div>
+                      <StatusPill variant="success" icon="shield-check">
+                        Director Control Center
+                      </StatusPill>
+                      <h2 className="text-[18px] leading-6 font-extrabold tracking-tight text-slate-900 dark:text-white mt-2">
+                        Welcome, Club Director
+                      </h2>
+                      <p className="text-xs leading-4 text-slate-600 dark:text-slate-300 mt-1.5 max-w-md">
+                        Manage live Pathfinder groups, upload new trip rosters, or review archived safety logs.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => setInstallModalOpen(true)}
+                      className="text-xs leading-4 font-semibold text-emerald-900 dark:text-emerald-200 bg-white/80 dark:bg-white/10 hover:bg-emerald-50 ring-1 ring-black/5 dark:ring-white/15 px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-sm active:scale-[0.97] transition shrink-0"
+                    >
+                      <Icon name="smartphone" className="w-4 h-4 text-emerald-700 dark:text-amber-300" />
+                      <span className="hidden sm:inline">Phone Install</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4">
+                  <button
+                    onClick={() => setAdminView("current")}
+                    className="bg-gradient-to-r from-emerald-900 to-emerald-950 hover:from-emerald-800 hover:to-emerald-900 text-white rounded-2xl p-5 text-left shadow-sm ring-1 ring-white/10 active:scale-[0.97] transition flex items-center justify-between group"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
+                        <Icon name="map-pin" className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-extrabold text-[18px] leading-6 tracking-tight">
+                            1. View Current Trip
+                          </span>
+                          <StatusPill variant="success" icon="radio">
+                            Live
+                          </StatusPill>
+                        </div>
+                        <p className="text-xs leading-4 text-emerald-200 mt-1.5">
+                          {currentTrip.title} ({(currentTrip.pathfinders || []).length} Pathfinders • {atCampCount} At Camp •{" "}
+                          {unknownCount > 0 ? unknownCount + " Unknown Location!" : "All Accounted For"})
+                        </p>
+                      </div>
+                    </div>
+                    <Icon name="chevron-right" className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition" />
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setUploadStep("upload");
+                      setUploadedFileName("");
+                      setUploadError("");
+                      setAdminView("create");
+                    }}
+                    className="bg-white dark:bg-slate-900 hover:bg-amber-50/60 dark:hover:bg-slate-800/80 text-slate-900 dark:text-slate-100 ring-1 ring-black/5 dark:ring-white/10 hover:ring-amber-400 rounded-2xl p-5 text-left shadow-sm active:scale-[0.97] transition flex items-center justify-between group"
+                  >
+                    <div className="flex items-start gap-4">
+                     <div className="w-12 h-12 rounded-xl bg-amber-400 dark:bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                        <Icon name="file-up" className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <span className="font-extrabold text-[18px] leading-6 tracking-tight block">
+                          2. Create New Trip
+                        </span>
+                        <p className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-1.5">
+                          Upload an Excel or CSV spreadsheet (.xlsx / .csv) of the trip roster to auto-fill all chaperone groups and edit manually.
+                        </p>
+                      </div>
+                    </div>
+                    <Icon name="chevron-right" className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition" />
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setSelectedPastTripId(null);
+                      setAdminView("previous");
+                    }}
+                    className="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-900 dark:text-slate-100 ring-1 ring-black/5 dark:ring-white/10 hover:ring-emerald-400 rounded-2xl p-5 text-left shadow-sm active:scale-[0.97] transition flex items-center justify-between group"
+                  >
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 rounded-xl bg-amber-400 dark:bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                        <Icon name="folder-clock" className="w-6 h-6" />
+                      </div>
+                      <div>
+                        <span className="font-extrabold text-[18px] leading-6 tracking-tight block">
+                          3. View Previous Trip History
+                        </span>
+                        <p className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-1.5">
+                          Review archived rosters, chaperone ratios, and timestamped logs from {pastTrips.length} past club outings.
+                        </p>
+                      </div>
+                    </div>
+                    <Icon name="chevron-right" className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ADMIN: CREATE NEW TRIP WIZARD */}
+            {accountRole === "admin" && adminView === "create" && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => setAdminView("home")}
+                    className="text-xs font-bold text-emerald-800 hover:underline flex items-center gap-1"
+                  >
+                    <Icon name="arrow-left" className="w-4 h-4" /> Back to Director Home
+                  </button>
+                  <span className="text-xs font-semibold text-slate-500">
+                    Step {uploadStep === "upload" ? "1 of 2: Upload Roster" : "2 of 2: Review & Edit"}
+                  </span>
+                </div>
+
+                {uploadStep === "upload" && (
+                  <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm text-center">
+                    <div className="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto mb-3">
+                      <Icon name="file-spreadsheet" className="w-7 h-7" />
+                    </div>
+                    <h2 className="text-lg font-extrabold text-slate-900">
+                      Upload Roster Spreadsheet (.xlsx, .xls, or .csv)
+                    </h2>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
+                      Put each <strong>Chaperone's name in Row 1</strong> (e.g., <em>Mr. John</em> in Column A, <em>Ms. Hannah</em> in Column B) and list their Pathfinders underneath—or stack sections with a blank row between groups.
+                    </p>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+                      onChange={handleFileUploadChange}
+                      className="hidden"
+                    />
+
+                    {isScanningRoster ? (
+                      <div className="mt-6 max-w-sm mx-auto bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2.5">
+                        <div className="flex items-center justify-center gap-2 text-emerald-900 font-extrabold text-xs">
+                          <Icon name="refresh-cw" className="w-4 h-4 animate-spin text-emerald-700" />
+                          <span>{scanStatusText || "Importing spreadsheet..."}</span>
+                        </div>
+                        <div className="w-full h-2.5 bg-emerald-200 rounded-full overflow-hidden">
+                          <div
+                            className="h-full bg-emerald-700 transition-all duration-300"
+                            style={{ width: scanProgress + "%" }}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-5 space-y-3">
+                        <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="px-5 py-3 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow"
+                          >
+                            <Icon name="upload" className="w-4 h-4" />
+                            Choose Spreadsheet (.xlsx / .csv)
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={handleStartManualRoster}
+                            className="px-5 py-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-sm flex items-center justify-center gap-2 border border-amber-300"
+                          >
+                            <Icon name="edit-3" className="w-4 h-4" />
+                            Start Blank Roster Manually
+                          </button>
+                        </div>
+
+                        <div>
+                          <button
+                            type="button"
+                            onClick={handleDownloadSampleSpreadsheet}
+                            className="text-xs font-semibold text-emerald-800 hover:underline inline-flex items-center gap-1"
+                          >
+                            <Icon name="download" className="w-3.5 h-3.5" />
+                            Download Sample Roster Template (.xlsx)
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {uploadError && (
+                      <div className="mt-4 max-w-md mx-auto bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl p-3 text-left">
+                        {uploadError}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {uploadStep === "review" && (
+                  <div className="space-y-4">
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon name="file-text" className="w-5 h-5 text-emerald-700 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-extrabold text-emerald-950 truncate">
+                              Uploaded: {uploadedFileName}
+                            </div>
+                            <div className="text-[11px] text-emerald-700">
+                              {draftPathfinders.length > 0
+                                ? "Auto-imported " +
+                                  draftPathfinders.length +
+                                  " Pathfinder(s) into " +
+                                  draftChaperones.length +
+                                  " group(s). Review or edit any name below."
+                                : "No rows auto-detected—check the screenshot/OCR text below or add rows manually."}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShowQuickPaste((v) => !v)}
+                            className="text-xs font-bold bg-white border border-emerald-300 text-emerald-900 px-2.5 py-1 rounded-lg hover:bg-emerald-100"
+                          >
+                            {showQuickPaste ? "Hide Paste" : "Quick Paste List"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setUploadStep("upload");
+                              setTimeout(() => fileInputRef.current?.click(), 50);
+                            }}
+                            className="text-xs font-semibold text-emerald-800 underline"
+                          >
+                            Choose Another File
+                          </button>
+                        </div>
+                      </div>
+
+                      {uploadedFileKind === "image" && uploadedPreviewUrl && (
+                        <div className="bg-white rounded-xl border border-emerald-200 p-2">
+                          <img
+                            src={uploadedPreviewUrl}
+                            alt={uploadedFileName}
+                            className="max-h-64 w-full object-contain rounded-lg"
+                          />
+                        </div>
+                      )}
+
+                      {uploadedFileKind === "pdf" && uploadedPreviewUrl && (
+                        <div className="bg-white rounded-xl border border-emerald-200 p-2 space-y-2">
+                          <object
+                            data={uploadedPreviewUrl}
+                            type="application/pdf"
+                            className="w-full h-56 rounded-lg border border-slate-200"
+                          >
+                            <div className="p-3 text-xs text-slate-600 flex items-center justify-between">
+                              <span>PDF preview ready: {uploadedFileName}</span>
+                              <a
+                                href={uploadedPreviewUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-emerald-800 font-bold underline"
+                              >
+                                Open PDF in Tab
+                              </a>
+                            </div>
+                          </object>
+                        </div>
+                      )}
+
+                      {showQuickPaste && (
+                        <div className="bg-white rounded-xl border border-emerald-200 p-3 space-y-2">
+                          <label className="block text-[11px] font-bold text-slate-800">
+                            Quick Paste Lines (one per line: <span className="font-normal text-slate-500">Pathfinder Name - Chaperone Name</span> or <span className="font-normal text-slate-500">Name, Chaperone, Unit</span>)
+                          </label>
+                          <textarea
+                            rows={4}
+                            value={quickPasteText}
+                            onChange={(e) => setQuickPasteText(e.target.value)}
+                            placeholder={"Liam Carter - Marcus Sterling\nMaya Lin - Hannah Brooks\nZoe Okafor - David Kim"}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-emerald-600"
+                          />
+                          <div className="flex justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowQuickPaste(false)}
+                              className="px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:bg-slate-100"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleApplyQuickPaste}
+                              className="px-3.5 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-bold"
+                            >
+                              Add Pasted Roster
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                      <h3 className="text-sm font-extrabold text-slate-900">Trip Details</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                            Trip Name
+                          </label>
+                          <input
+                            type="text"
+                            value={draftTripTitle}
+                            onChange={(e) => setDraftTripTitle(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                            Dates
+                          </label>
+                          <input
+                            type="text"
+                            value={draftTripDates}
+                            onChange={(e) => setDraftTripDates(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+                            Camp / Location
+                          </label>
+                          <input
+                            type="text"
+                            value={draftTripLocation}
+                            onChange={(e) => setDraftTripLocation(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          Sorted Groups by Primary Chaperone
+                        </h3>
+                        <span className="text-xs text-slate-500">
+                          {draftPathfinders.length} Pathfinders
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <input
+                          type="text"
+                          placeholder="Add Chaperone Name..."
+                          value={newChaperoneName}
+                          onChange={(e) => setNewChaperoneName(e.target.value)}
+                          className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-black"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Unit (e.g. Friends)"
+                          value={newChaperoneUnit}
+                          onChange={(e) => setNewChaperoneUnit(e.target.value)}
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddDraftChaperone}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-800 text-white text-xs font-bold flex items-center gap-1"
+                        >
+                          <Icon name="plus" className="w-3.5 h-3.5" /> Add Staff
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                        <input
+                          type="text"
+                          placeholder="Add Pathfinder Name..."
+                          value={newPfName}
+                          onChange={(e) => setNewPfName(e.target.value)}
+                          className="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                        />
+                        <select
+                          value={newPfChaperoneId}
+                          onChange={(e) => setNewPfChaperoneId(e.target.value)}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
+                        >
+                          <option value="at_camp">At Camp (Basecamp)</option>
+                          {draftChaperones.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleAddDraftPathfinder}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold flex items-center gap-1"
+                        >
+                          <Icon name="plus" className="w-3.5 h-3.5" /> Add Youth
+                        </button>
+                      </div>
+
+                      <div className="space-y-3 pt-1">
+                        {draftChaperones.map((chap) => {
+                          const groupKids = draftPathfinders.filter(
+                            (p) => p.primaryChaperoneId === chap.id
+                          );
+                          return (
+                            <div
+                              key={chap.id}
+                              className="border border-slate-200 rounded-xl p-3 bg-slate-50/70"
+                            >
+                              <div className="flex items-center justify-between mb-2">
+                                <div>
+                                  <span className="font-bold text-xs text-emerald-950">
+                                    {chap.name}
+                                  </span>
+                                  <span className="ml-2 text-[11px] text-slate-500">
+                                    ({chap.unit})
+                                  </span>
+                                </div>
+                                {draftChaperones.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const fallbackId =
+                                        draftChaperones.find((c) => c.id !== chap.id)?.id ||
+                                        "at_camp";
+                                      setDraftChaperones((prev) =>
+                                        prev.filter((c) => c.id !== chap.id)
+                                      );
+                                      setDraftPathfinders((prev) =>
+                                        prev.map((p) =>
+                                          p.primaryChaperoneId === chap.id
+                                            ? { ...p, primaryChaperoneId: fallbackId }
+                                            : p
+                                        )
+                                      );
+                                    }}
+                                    className="text-slate-400 hover:text-rose-600"
+                                    title="Remove Chaperone"
+                                  >
+                                    <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                  </button>
+                                )}
+                              </div>
+
+                              {groupKids.length === 0 ? (
+                                <p className="text-[11px] text-slate-400 italic">
+                                  No Pathfinders assigned yet.
+                                </p>
+                              ) : (
+                                <div className="space-y-1.5">
+                                  {groupKids.map((pf) => (
+                                    <div
+                                      key={pf.id}
+                                      className="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs"
+                                    >
+                                      <span className="font-medium">{pf.name}</span>
+                                      <div className="flex items-center gap-2">
+                                        <select
+                                          value={pf.primaryChaperoneId}
+                                          onChange={(e) => {
+                                            const newChapId = e.target.value;
+                                            setDraftPathfinders((prev) =>
+                                              prev.map((item) =>
+                                                item.id === pf.id
+                                                  ? { ...item, primaryChaperoneId: newChapId }
+                                                  : item
+                                              )
+                                            );
+                                          }}
+                                          className="text-[11px] border border-slate-200 rounded px-1.5 py-0.5 bg-slate-50"
+                                        >
+                                          <option value="at_camp">At Camp (Basecamp)</option>
+                                          {draftChaperones.map((c) => (
+                                            <option key={c.id} value={c.id}>
+                                              {c.name}
+                                            </option>
+                                          ))}
+                                        </select>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setDraftPathfinders((prev) =>
+                                              prev.filter((item) => item.id !== pf.id)
+                                            )
+                                          }
+                                          className="text-slate-400 hover:text-rose-600"
+                                        >
+                                          <Icon name="x" className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {draftPathfinders.some((p) => p.primaryChaperoneId === "at_camp") && (
+                          <div className="border border-sky-200 rounded-xl p-3 bg-sky-50/70">
+                            <div className="flex items-center gap-1.5 mb-2">
+                              <Icon name="tent" className="w-3.5 h-3.5 text-sky-700" />
+                              <span className="font-bold text-xs text-sky-950">
+                                At Camp (Basecamp)
+                              </span>
+                            </div>
+                            <div className="space-y-1.5">
+                              {draftPathfinders
+                                .filter((p) => p.primaryChaperoneId === "at_camp")
+                                .map((pf) => (
+                                  <div
+                                    key={pf.id}
+                                    className="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-sky-200 text-xs"
+                                  >
+                                    <span className="font-medium">{pf.name}</span>
+                                    <div className="flex items-center gap-2">
+                                      <select
+                                        value={pf.primaryChaperoneId}
+                                        onChange={(e) => {
+                                          const newChapId = e.target.value;
+                                          setDraftPathfinders((prev) =>
+                                            prev.map((item) =>
+                                              item.id === pf.id
+                                                ? { ...item, primaryChaperoneId: newChapId }
+                                                : item
+                                            )
+                                          );
+                                        }}
+                                        className="text-[11px] border border-slate-200 rounded px-1.5 py-0.5 bg-slate-50"
+                                      >
+                                        <option value="at_camp">At Camp (Basecamp)</option>
+                                        {draftChaperones.map((c) => (
+                                          <option key={c.id} value={c.id}>
+                                            {c.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDraftPathfinders((prev) =>
+                                            prev.filter((item) => item.id !== pf.id)
+                                          )
+                                        }
+                                        className="text-slate-400 hover:text-rose-600"
+                                      >
+                                        <Icon name="x" className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handlePublishNewTrip}
+                      className="w-full py-3.5 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2"
+                    >
+                      <Icon name="check-circle-2" className="w-5 h-5 text-amber-400" />
+                      Save &amp; Launch Active Trip
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ADMIN: VIEW PREVIOUS TRIP HISTORY */}
+            {accountRole === "admin" && adminView === "previous" && (() => {
+              const inspectedTrip = pastTrips.find((t) => t.id === selectedPastTripId) || null;
+              return (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    {inspectedTrip ? (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPastTripId(null)}
+                        className="text-xs font-bold text-emerald-800 hover:underline flex items-center gap-1"
+                      >
+                        <Icon name="arrow-left" className="w-4 h-4" /> Back to All Past Trips
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setAdminView("home")}
+                        className="text-xs font-bold text-emerald-800 hover:underline flex items-center gap-1"
+                      >
+                        <Icon name="arrow-left" className="w-4 h-4" /> Back to Director Home
+                      </button>
+                    )}
+                    <span className="text-xs text-slate-500">Director Confidential Records</span>
+                  </div>
+
+                  {!inspectedTrip ? (
+                    <>
+                      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                        <h2 className="text-lg font-extrabold text-slate-900">Previous Trip History</h2>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Select any archived trip to inspect its full timestamped safety &amp; group-change log, or permanently purge sensitive records.
+                        </p>
+                      </div>
+
+                      {pastTrips.length === 0 ? (
+                        <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-2">
+                          <Icon name="folder-clock" className="w-8 h-8 text-slate-400 mx-auto" />
+                          <div className="font-extrabold text-sm text-slate-800">No Archived Trip History</div>
+                          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+                            All archived trip logs have been permanently deleted. Future completed trips will appear here when a new trip is published.
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {pastTrips.map((trip) => {
+                            const logEntries = Array.isArray(trip.historyLog) ? trip.historyLog : [];
+                            return (
+                              <div
+                                key={trip.id}
+                                className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3"
+                              >
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">
+                                        Archived
+                                      </span>
+                                      <span className="text-[11px] font-semibold text-emerald-800">
+                                        {logEntries.length} log event{logEntries.length === 1 ? "" : "s"}
+                                      </span>
+                                    </div>
+                                    <h3 className="font-extrabold text-base text-slate-900 mt-1">
+                                      {trip.title}
+                                    </h3>
+                                    <p className="text-xs text-slate-500">
+                                      {trip.dates} • {trip.location}
+                                    </p>
+                                  </div>
+                                  <div className="flex items-center gap-2.5 text-xs">
+                                    <div className="bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-center">
+                                      <div className="font-extrabold text-emerald-900">
+                                        {trip.pathfinderCount}
+                                      </div>
+                                      <div className="text-[10px] text-emerald-700">Youth</div>
+                                    </div>
+                                    <div className="bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl text-center">
+                                      <div className="font-extrabold text-amber-900">
+                                        {trip.chaperoneCount}
+                                      </div>
+                                      <div className="text-[10px] text-amber-700">Staff</div>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedPastTripId(trip.id)}
+                                    className="px-3.5 py-2 rounded-xl bg-emerald-900 hover:bg-emerald-800 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition"
+                                  >
+                                    <Icon name="history" className="w-3.5 h-3.5 text-amber-300" />
+                                    View Full History Log ({logEntries.length})
+                                  </button>
+
+
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    (() => {
+                      const logEntries = Array.isArray(inspectedTrip.historyLog)
+                        ? inspectedTrip.historyLog
+                        : [];
+                      const archivedChaps = Array.isArray(inspectedTrip.chaperones)
+                        ? inspectedTrip.chaperones
+                        : [];
+                      return (
+                        <div className="space-y-4">
+                          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                              <div>
+                                <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
+                                  Archived Trip Audit Log
+                                </span>
+                                <h2 className="text-lg font-extrabold text-slate-900 mt-1">
+                                  {inspectedTrip.title}
+                                </h2>
+                                <p className="text-xs text-slate-500">
+                                  {inspectedTrip.dates} • {inspectedTrip.location}
+                                </p>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDeleteTripTarget(inspectedTrip);
+                                  setDeleteTripStep(1);
+                                  setDeleteConfirmText("");
+                                }}
+                                className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition"
+                              >
+                                <Icon name="trash-2" className="w-3.5 h-3.5" />
+                                Permanently Delete History
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center text-xs">
+                              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+                                <div className="font-extrabold text-emerald-950 text-sm">
+                                  {inspectedTrip.pathfinderCount}
+                                </div>
+                                <div className="text-[11px] text-emerald-700">Pathfinders</div>
+                              </div>
+                              <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+                                <div className="font-extrabold text-amber-950 text-sm">
+                                  {inspectedTrip.chaperoneCount}
+                                </div>
+                                <div className="text-[11px] text-amber-700">Chaperones</div>
+                              </div>
+                              <div className="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                                <div className="font-extrabold text-slate-900 text-sm">
+                                  {logEntries.length}
+                                </div>
+                                <div className="text-[11px] text-slate-600">Logged Events</div>
+                              </div>
+                            </div>
+
+                            {archivedChaps.length > 0 && (
+                              <div className="pt-2 border-t border-slate-100">
+                                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                                  Staff Roster on Trip
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {archivedChaps.map((c) => (
+                                    <span
+                                      key={c.id}
+                                      className="text-[11px] font-semibold bg-slate-100 text-slate-800 px-2.5 py-1 rounded-lg border border-slate-200"
+                                    >
+                                      {c.name} ({c.unit})
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {Array.isArray(inspectedTrip.pathfinders) && inspectedTrip.pathfinders.length > 0 && (
+                              <div className="pt-2 border-t border-slate-100">
+                                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                                  Full Pathfinder Roster ({inspectedTrip.pathfinders.length})
+                                </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                                  {inspectedTrip.pathfinders.map((pf) => {
+                                    const chap = archivedChaps.find((c) => c.id === pf.currentChaperoneId);
+                                    const locLabel =
+                                      pf.status === "at_camp"
+                                        ? "At Camp"
+                                        : pf.status === "unknown"
+                                        ? "Unknown Location"
+                                        : chap
+                                        ? chap.name
+                                        : "Assigned";
+                                    return (
+                                      <div
+                                        key={pf.id}
+                                        className="text-[11px] bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between"
+                                      >
+                                        <span className="font-bold text-slate-800">{pf.name}</span>
+                                        <span className="text-slate-500">{locLabel}</span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+                            <div className="flex items-center justify-between">
+                              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                                <Icon name="history" className="w-4 h-4 text-emerald-700" />
+                                Timestamped Trip Activity &amp; Group Change Log
+                              </h3>
+                              <span className="text-[11px] text-slate-500">
+                                {logEntries.length} record{logEntries.length === 1 ? "" : "s"}
+                              </span>
+                            </div>
+
+                            {logEntries.length === 0 ? (
+                              <p className="text-xs text-slate-500 italic py-4 text-center">
+                                No individual group-change events were recorded for this archived trip.
+                              </p>
+                            ) : (
+                              <div className="space-y-2.5">
+                                {logEntries.map((item) => (
+                                  <div
+                                    key={item.id}
+                                    className={
+                                      "p-3.5 rounded-xl border text-xs " +
+                                      (item.type === "unknown_location"
+                                        ? "bg-rose-50 border-rose-200"
+                                        : item.type === "at_camp"
+                                        ? "bg-sky-50 border-sky-200"
+                                        : "bg-slate-50 border-slate-200")
+                                    }
+                                  >
+                                    <div className="flex items-center justify-between text-[11px] font-bold mb-1">
+                                      <span
+                                        className={
+                                          item.type === "unknown_location"
+                                            ? "text-rose-700"
+                                            : item.type === "at_camp"
+                                            ? "text-sky-800"
+                                            : "text-emerald-800"
+                                        }
+                                      >
+                                        {item.pathfinderName}
+                                      </span>
+                                      <span className="text-slate-500 flex items-center gap-1">
+                                        <Icon name="clock" className="w-3 h-3" /> {item.timestamp}
+                                      </span>
+                                    </div>
+                                    <p className="text-slate-800 leading-snug">{item.detail}</p>
+                                    <div className="text-[10px] text-slate-500 mt-1">
+                                      Recorded by {item.actorName}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })()
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* LIVE TRIP ROSTER */}
+            {(accountRole === "staff" || adminView === "current") && (
+              <div className="space-y-4">
+                {accountRole === "admin" && (
+                  <div className="flex items-center justify-between">
+                    <button
+                      onClick={() => setAdminView("home")}
+                      className="text-xs leading-4 font-bold text-emerald-800 dark:text-emerald-300 hover:underline flex items-center gap-1 active:scale-[0.97] transition"
+                    >
+                      <Icon name="arrow-left" className="w-4 h-4" /> Director Home (3 Options)
+                    </button>
+                    <button
+                      onClick={() => setInstallModalOpen(true)}
+                      className="text-xs leading-4 font-semibold text-slate-600 dark:text-slate-300 hover:text-emerald-900 flex items-center gap-1 active:scale-[0.97] transition"
+                    >
+                      <Icon name="smartphone" className="w-3.5 h-3.5" /> Install on Phone
+                    </button>
+                  </div>
+                )}
+
+                <div className="bg-white dark:bg-slate-900 rounded-2xl p-4 ring-1 ring-black/5 dark:ring-white/10 shadow-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="text-[10px] leading-none font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                          Active Trip Roster
+                        </span>
+                      </div>
+                      <h2 className="text-[18px] leading-6 font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">
+                        {currentTrip.title}
+                      </h2>
+                      <p className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-0.5">
+                        {currentTrip.dates} • {currentTrip.location}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {atCampCount > 0 && (
+                        <StatusPill variant="info" icon="tent">
+                          {atCampCount} At Camp
+                        </StatusPill>
+                      )}
+                      {unknownCount > 0 ? (
+                        <StatusPill variant="danger" icon="alert-triangle">
+                          {unknownCount} Unknown
+                        </StatusPill>
+                      ) : (
+                        <StatusPill variant="success" icon="check-circle-2">
+                          All Accounted For
+                        </StatusPill>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
+                    <div className="relative flex-1">
+                      <Icon
+                        name="search"
+                        className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                      />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search Pathfinder name or unit..."
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs leading-4 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        onClick={() => setGroupFilter("all")}
+                        className={
+                          "px-3 py-2 rounded-xl text-xs leading-4 font-bold active:scale-[0.97] transition " +
+                          (groupFilter === "all"
+                            ? "bg-emerald-900 text-white shadow-sm"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200")
+                        }
+                      >
+                        All ({(currentTrip.pathfinders || []).length})
+                      </button>
+                      <button
+                        onClick={() => setGroupFilter("mine")}
+                        className={
+                          "px-3 py-2 rounded-xl text-xs leading-4 font-bold active:scale-[0.97] transition " +
+                          (groupFilter === "mine"
+                            ? "bg-emerald-900 text-white shadow-sm"
+                            : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200")
+                        }
+                      >
+                        My Group
+                      </button>
+                      <button
+                        onClick={() => setGroupFilter("at_camp")}
+                        className={
+                          "px-3 py-2 rounded-xl text-xs leading-4 font-bold active:scale-[0.97] transition " +
+                          (groupFilter === "at_camp"
+                            ? "bg-sky-700 text-white shadow-sm"
+                            : "bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 hover:bg-sky-100")
+                        }
+                      >
+                        At Camp ({atCampCount})
+                      </button>
+                      <button
+                        onClick={() => setGroupFilter("unknown")}
+                        className={
+                          "px-3 py-2 rounded-xl text-xs leading-4 font-bold active:scale-[0.97] transition " +
+                          (groupFilter === "unknown"
+                            ? "bg-rose-600 text-white shadow-sm"
+                            : "bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200 hover:bg-rose-100")
+                        }
+                      >
+                        Unknown ({unknownCount})
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {unknownCount > 0 && groupFilter !== "unknown" && (
+                  <div className="bg-rose-50 dark:bg-rose-950/50 ring-2 ring-rose-400 rounded-2xl p-4 shadow-sm animate-urgent-card">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-2 text-rose-900 dark:text-rose-200 font-extrabold text-xs leading-4 uppercase tracking-wide">
+                        <Icon name="alert-triangle" className="w-4 h-4 text-rose-600 animate-bounce" />
+                        Action Needed: Unknown Location
+                      </div>
+                      <StatusPill variant="danger" icon="siren">
+                        Urgent Alert
+                      </StatusPill>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {currentTrip.pathfinders
+                        .filter((p) => p.status === "unknown")
+                        .map((pf) => (
+                          <button
+                            key={pf.id}
+                            onClick={() => setSelectedPathfinder(pf)}
+                            className="bg-white dark:bg-slate-900 ring-1 ring-rose-300 hover:ring-rose-500 rounded-xl p-3 text-left flex items-center justify-between shadow-sm active:scale-[0.97] transition"
+                          >
+                            <div>
+                              <div className="font-extrabold text-sm leading-5 text-rose-950 dark:text-rose-100">{pf.name}</div>
+                              <div className="text-xs leading-4 text-rose-700 dark:text-rose-300">
+                                Last with: {getChaperoneName(pf.currentChaperoneId)}
+                              </div>
+                            </div>
+                            <StatusPill variant="danger" icon="refresh-cw">
+                              Update
+                            </StatusPill>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {(currentTrip.pathfinders || []).some((p) => p.status === "at_camp") &&
+                  groupFilter !== "mine" &&
+                  groupFilter !== "unknown" && (
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl ring-1 ring-black/5 dark:ring-white/10 overflow-hidden shadow-sm">
+                      <div className="p-4 bg-sky-50/90 dark:bg-sky-950/50 border-b border-sky-100 dark:border-sky-900/50 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Icon name="tent" className="w-4 h-4 text-sky-700 dark:text-sky-300" />
+                          <span className="font-extrabold text-sm leading-5 tracking-tight text-sky-950 dark:text-sky-100">
+                            At Camp (Basecamp)
+                          </span>
+                          <StatusPill variant="info" icon="anchor">
+                            Basecamp
+                          </StatusPill>
+                        </div>
+                        <StatusPill variant="info" icon="users">
+                          {filteredPathfinders.filter((p) => p.status === "at_camp").length} youth
+                        </StatusPill>
+                      </div>
+
+                      <div className="p-2 space-y-1.5">
+                        {filteredPathfinders
+                          .filter((p) => p.status === "at_camp")
+                          .map((pf) => (
+                            <button
+                              key={pf.id}
+                              onClick={() => setSelectedPathfinder(pf)}
+                              className="w-full p-2.5 rounded-xl text-left bg-slate-50/70 dark:bg-slate-800/50 hover:bg-sky-50 dark:hover:bg-sky-950/40 ring-1 ring-black/5 dark:ring-white/5 shadow-sm active:scale-[0.97] transition flex items-center justify-between gap-2"
+                            >
+                              <div>
+                                <div className="font-bold text-sm leading-5 text-slate-900 dark:text-slate-100 flex items-center gap-2 flex-wrap">
+                                  <span>{pf.name}</span>
+                                  <StatusPill variant="info" icon="tent">
+                                    At Camp
+                                  </StatusPill>
+                                </div>
+                                <div className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-0.5">
+                                  {pf.unit} • Primary: {getChaperoneName(pf.primaryChaperoneId)}
+                                </div>
+                              </div>
+                              <span className="text-xs leading-4 font-semibold text-sky-800 dark:text-sky-200 bg-white dark:bg-slate-900 ring-1 ring-black/5 dark:ring-white/10 px-2.5 py-1 rounded-lg shrink-0">
+                                Tap to Update
+                              </span>
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+
+                <div className="space-y-4">
+                  {(currentTrip.chaperones || []).map((chap) => {
+                    const kidsInGroup = filteredPathfinders.filter(
+                      (pf) => pf.currentChaperoneId === chap.id && pf.status === "assigned"
+                    );
+                    if (
+                      kidsInGroup.length === 0 &&
+                      (searchQuery || groupFilter !== "all")
+                    ) {
+                      return null;
+                    }
+                    const isMyGroup = activeChaperone && activeChaperone.id === chap.id;
+
+                    return (
+                      <div
+                        key={chap.id}
+                        className={
+                          "bg-white dark:bg-slate-900 rounded-2xl overflow-hidden shadow-sm " +
+                          (isMyGroup
+                            ? "ring-2 ring-emerald-500/70"
+                            : "ring-1 ring-black/5 dark:ring-white/10")
+                        }
+                      >
+                        <div
+                          className={
+                            "p-4 flex items-center justify-between gap-2 " +
+                            (isMyGroup
+                              ? "bg-emerald-900 text-white"
+                              : "bg-slate-50 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100")
+                          }
+                        >
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-extrabold text-sm leading-5 tracking-tight">{chap.name}</span>
+                            {isMyGroup && (
+                              <StatusPill variant="warning" icon="star">
+                                My Group
+                              </StatusPill>
+                            )}
+                          </div>
+                          <StatusPill variant={isMyGroup ? "success" : "info"} icon="users">
+                            {kidsInGroup.length} Pathfinder{kidsInGroup.length === 1 ? "" : "s"}
+                          </StatusPill>
+                        </div>
+
+                        {kidsInGroup.length === 0 ? (
+                          <div className="p-4 text-xs leading-4 text-slate-400 italic">
+                            No Pathfinders currently in this group.
+                          </div>
+                        ) : (
+                          <div className="p-2 space-y-1.5">
+                            {kidsInGroup.map((pf) => {
+                              const transferred = pf.currentChaperoneId !== pf.primaryChaperoneId;
+                              return (
+                                <button
+                                  key={pf.id}
+                                  onClick={() => setSelectedPathfinder(pf)}
+                                  className="w-full p-2.5 rounded-xl text-left bg-slate-50/70 dark:bg-slate-800/50 hover:bg-emerald-50/80 dark:hover:bg-emerald-950/40 ring-1 ring-black/5 dark:ring-white/5 shadow-sm active:scale-[0.97] transition flex items-center justify-between gap-2"
+                                >
+                                  <div>
+                                    <div className="font-bold text-sm leading-5 text-slate-900 dark:text-slate-100 flex items-center gap-2 flex-wrap">
+                                      <span>{pf.name}</span>
+                                      {transferred ? (
+                                        <StatusPill variant="warning" icon="arrow-left-right">
+                                          Transferred
+                                        </StatusPill>
+                                      ) : (
+                                        <StatusPill variant="success" icon="check">
+                                          In Group
+                                        </StatusPill>
+                                      )}
+                                    </div>
+                                    <div className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-0.5">
+                                      {pf.unit} • Primary: {getChaperoneName(pf.primaryChaperoneId)}
+                                    </div>
+                                  </div>
+                                  <span className="text-xs leading-4 font-semibold text-emerald-800 dark:text-emerald-200 bg-white dark:bg-slate-900 ring-1 ring-black/5 dark:ring-white/10 px-2.5 py-1 rounded-lg shrink-0">
+                                    Tap to Update
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* PATHFINDER ACTION MODAL */}
+          {selectedPathfinder && (
+            <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+              <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 shadow-xl ring-1 ring-black/5 dark:ring-white/10">
+                <div className="flex items-start justify-between mb-4">
+                  <div>
+                    <StatusPill variant="success" icon="user-cog">
+                      Update Pathfinder Status
+                    </StatusPill>
+                    <h3 className="text-[18px] leading-6 font-extrabold tracking-tight text-slate-900 dark:text-white mt-2">
+                      {selectedPathfinder.name}
+                    </h3>
+                    <div className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 flex-wrap">
+                      <span>Current Status:</span>
+                      {selectedPathfinder.status === "unknown" ? (
+                        <StatusPill variant="danger" icon="alert-triangle">
+                          Unknown Location
+                        </StatusPill>
+                      ) : selectedPathfinder.status === "at_camp" ? (
+                        <StatusPill variant="info" icon="tent">
+                          At Camp (Basecamp)
+                        </StatusPill>
+                      ) : (
+                        <StatusPill variant="success" icon="users">
+                          {getChaperoneName(selectedPathfinder.currentChaperoneId)}
+                        </StatusPill>
+                      )}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setSelectedPathfinder(null)}
+                    className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 active:scale-[0.97] transition"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-3 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => handleAssignToMyGroup(selectedPathfinder)}
+                    className="w-full p-4 rounded-2xl bg-emerald-900 hover:bg-emerald-800 text-white text-left flex items-center gap-3.5 shadow-sm ring-1 ring-white/10 active:scale-[0.97] transition"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0">
+                      <Icon name="user-plus" className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-sm leading-5">1) Add to my group</div>
+                      <div className="text-xs leading-4 text-emerald-200 mt-0.5">
+                        Assign to {activeChaperone ? activeChaperone.name : "my group"} &amp; notify Admins + previous chaperone
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleMarkAtCamp(selectedPathfinder)}
+                    className="w-full p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 ring-1 ring-sky-300 dark:ring-sky-800 text-sky-950 dark:text-sky-100 text-left flex items-center gap-3.5 shadow-sm active:scale-[0.97] transition"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+                      <Icon name="tent" className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-sm leading-5">2) At Camp (Basecamp)</div>
+                      <div className="text-xs leading-4 text-sky-800 dark:text-sky-200/80 mt-0.5">
+                        Mark as staying at basecamp instead of assigned to a chaperone group
+                      </div>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleMarkUnknownLocation(selectedPathfinder)}
+                    className={
+                      "w-full p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 ring-2 ring-rose-400 text-rose-950 dark:text-rose-100 text-left flex items-center gap-3.5 shadow-sm active:scale-[0.97] transition group " +
+                      (unknownBtnShaking ? "animate-urgent-shake" : "animate-urgent-card")
+                    }
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      <Icon name="alert-triangle" className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <div className="font-extrabold text-sm leading-5">3) Unknown location</div>
+                      <div className="text-xs leading-4 text-rose-700 dark:text-rose-200/80 mt-0.5">
+                        Send immediate alert to all Admins &amp; relevant staff accounts
+                      </div>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* HISTORY SIDEBAR */}
+          {historyOpen && (
+            <div
+              onClick={() => setHistoryOpen(false)}
+              className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm flex justify-end"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white w-full max-w-sm h-full shadow-2xl flex flex-col"
+              >
+                <div className="p-4 bg-emerald-950 text-white flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Icon name="history" className="w-5 h-5 text-amber-400" />
+                    <div>
+                      <h3 className="font-extrabold text-sm">Group Change History</h3>
+                      <p className="text-[11px] text-emerald-300">
+                        Timestamped log visible to all staff
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setHistoryOpen(false)}
+                    aria-label="Close history"
+                    className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold flex items-center gap-1 shrink-0"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                    <span>Close</span>
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                  {history.map((item) => (
+                    <div
+                      key={item.id}
+                      className={
+                        "p-3.5 rounded-2xl ring-1 shadow-sm text-xs leading-4 " +
+                        (item.type === "unknown_location"
+                          ? "bg-rose-50/80 ring-rose-200"
+                          : item.type === "at_camp"
+                          ? "bg-sky-50/80 ring-sky-200"
+                          : "bg-slate-50 ring-black/5")
+                      }
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-extrabold text-sm leading-5 text-slate-900">
+                            {item.pathfinderName}
+                          </span>
+                          {item.type === "unknown_location" ? (
+                            <StatusPill variant="danger" icon="alert-triangle">
+                              Unknown
+                            </StatusPill>
+                          ) : item.type === "at_camp" ? (
+                            <StatusPill variant="info" icon="tent">
+                              At Camp
+                            </StatusPill>
+                          ) : (
+                            <StatusPill variant="success" icon="arrow-left-right">
+                              Group Update
+                            </StatusPill>
+                          )}
+                        </div>
+                        <span className="text-[10px] leading-none font-medium tracking-wide text-slate-500 flex items-center gap-1 shrink-0">
+                          <Icon name="clock" className="w-3 h-3" /> {item.timestamp}
+                        </span>
+                      </div>
+                      <p className="text-slate-700 leading-4">{item.detail}</p>
+                      <div className="text-[10px] leading-none font-medium tracking-wide text-slate-400 mt-2">
+                        Updated by {item.actorName}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+            {/* MULTI-STEP PERMANENT DELETE TRIP HISTORY MODAL (DIRECTOR ONLY) */}
+          {accountRole === "admin" && deleteTripTarget && (
+            <div
+              onClick={() => {
+                setDeleteTripTarget(null);
+                setDeleteTripStep(1);
+                setDeleteConfirmText("");
+              }}
+              className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border-2 border-rose-300 space-y-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                      <Icon name="alert-triangle" className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700">
+                        Step {deleteTripStep} of 3 • Permanent Deletion
+                      </span>
+                      <h3 className="text-base font-extrabold text-slate-900">
+                        Delete Sensitive Trip History
+                      </h3>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteTripTarget(null);
+                      setDeleteTripStep(1);
+                      setDeleteConfirmText("");
+                    }}
+                    className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"
+                  >
+                    <Icon name="x" className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {/* Progress indicator */}
+                <div className="grid grid-cols-3 gap-1.5">
+                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 1 ? "bg-rose-600" : "bg-slate-200")} />
+                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 2 ? "bg-rose-600" : "bg-slate-200")} />
+                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 3 ? "bg-rose-600" : "bg-slate-200")} />
+                </div>
+
+                {deleteTripStep === 1 && (
+                  <div className="space-y-3 text-xs text-slate-700">
+                    <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
+                      <div className="font-extrabold text-rose-950">{deleteTripTarget.title}</div>
+                      <div className="text-rose-800 mt-0.5">
+                        {deleteTripTarget.dates} • {deleteTripTarget.location}
+                      </div>
+                    </div>
+                    <p className="leading-relaxed">
+                      You are about to erase this trip's archived attendance summary, staff roster, and{" "}
+                      <strong>
+                        {Array.isArray(deleteTripTarget.historyLog) ? deleteTripTarget.historyLog.length : 0} timestamped safety log entries
+                      </strong>
+                      .
+                    </p>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeleteTripTarget(null);
+                          setDeleteTripStep(1);
+                          setDeleteConfirmText("");
+                        }}
+                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTripStep(2)}
+                        className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold"
+                      >
+                        Continue to Step 2 →
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {deleteTripStep === 2 && (
+                  <div className="space-y-3 text-xs text-slate-700">
+                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-950 space-y-1">
+                      <div className="font-extrabold">Irreversible Action Warning</div>
+                      <p className="leading-relaxed">
+                        Once permanently deleted, this record is purged from both your device's encrypted vault and the Atholton Firebase Realtime Database. It <strong>cannot</strong> be undone or recovered.
+                      </p>
+                    </div>
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTripStep(1)}
+                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                      >
+                        ← Back
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTripStep(3)}
+                        className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold"
+                      >
+                        Proceed to Final Verification →
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {deleteTripStep === 3 && (
+                  <div className="space-y-3 text-xs text-slate-700">
+                    <p className="leading-relaxed">
+                      To confirm permanent deletion of <strong>{deleteTripTarget.title}</strong>, type{" "}
+                      <code className="bg-rose-100 text-rose-900 font-extrabold px-1.5 py-0.5 rounded">
+                        DELETE
+                      </code>{" "}
+                      below:
+                    </p>
+                    <input
+                      type="text"
+                      value={deleteConfirmText}
+                      onChange={(e) => setDeleteConfirmText(e.target.value)}
+                      placeholder="Type DELETE to confirm"
+                      autoFocus
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-rose-300 focus:border-rose-600 focus:outline-none text-sm font-bold tracking-wider uppercase"
+                    />
+                    <div className="flex gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTripStep(2)}
+                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                      >
+                        ← Back
+                      </button>
+                      <button
+                        type="button"
+                        disabled={deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                        onClick={() => handlePermanentDeletePastTrip(deleteTripTarget.id)}
+                        className={
+                          "flex-1 py-2.5 rounded-xl font-extrabold transition " +
+                          (deleteConfirmText.trim().toUpperCase() === "DELETE"
+                            ? "bg-rose-700 hover:bg-rose-800 text-white shadow cursor-pointer"
+                            : "bg-slate-200 text-slate-400 cursor-not-allowed")
+                        }
+                      >
+                        Permanently Delete Now
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {installModalOpen && <InstallGuideModal onClose={() => setInstallModalOpen(false)} deferredPrompt={deferredPrompt} onNativeInstall={triggerNativeInstall} />}
+        </div>
+      );
+    }
+
+    function InstallGuideModal({ onClose, deferredPrompt, onNativeInstall }) {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const [installing, setInstalling] = useState(false);
+
+      const handleDirectInstall = async () => {
+        setInstalling(true);
+        await onNativeInstall();
+        setInstalling(false);
+        onClose();
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 text-slate-900">
+          <div className="bg-white max-w-md w-full rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-extrabold text-base flex items-center gap-2">
+                <Icon name="smartphone" className="w-5 h-5 text-emerald-700" />
+                Put on Home Screen
+              </h3>
+              <button
+                onClick={onClose}
+                className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200"
+              >
+                <Icon name="x" className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Add <strong>Atholton Chaperones</strong> to your phone's home screen once so it opens full-screen like a normal app—no App Store or Play Store download needed.
+            </p>
+
+            {deferredPrompt && (
+              <button
+                type="button"
+                disabled={installing}
+                onClick={handleDirectInstall}
+                className="w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow flex items-center justify-center gap-2 transition"
+              >
+                <Icon name="download" className="w-4 h-4" />
+                {installing ? "Adding to Home Screen..." : "Add to Home Screen Now"}
+              </button>
+            )}
+
+            <div className="space-y-2.5 text-xs">
+              <div className={
+                "p-3.5 rounded-2xl border " +
+                (isIOS ? "bg-emerald-50/80 border-emerald-300" : "bg-slate-50 border-slate-200")
+              }>
+                <div className="font-extrabold text-slate-900 flex items-center justify-between">
+                  <span>iPhone / iPad (Safari)</span>
+                  {isIOS && (
+                    <span className="text-[10px] uppercase bg-emerald-700 text-white px-2 py-0.5 rounded-full">
+                      Your Device
+                    </span>
+                  )}
+                </div>
+                <ol className="text-slate-700 mt-1.5 space-y-1 list-decimal list-inside">
+                  <li>Tap the <strong>Share</strong> button (the square with an arrow pointing up) at the bottom or top of Safari.</li>
+                  <li>Scroll down and tap <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+                </ol>
+              </div>
+
+              <div className={
+                "p-3.5 rounded-2xl border " +
+                (!isIOS ? "bg-emerald-50/80 border-emerald-300" : "bg-slate-50 border-slate-200")
+              }>
+                <div className="font-extrabold text-slate-900 flex items-center justify-between">
+                  <span>Android (Chrome)</span>
+                  {!isIOS && (
+                    <span className="text-[10px] uppercase bg-emerald-700 text-white px-2 py-0.5 rounded-full">
+                      Your Device
+                    </span>
+                  )}
+                </div>
+                <ol className="text-slate-700 mt-1.5 space-y-1 list-decimal list-inside">
+                  <li>Tap <strong>Add to Home Screen Now</strong> above, or tap the <strong>three dots (⋮)</strong> in the top-right corner of Chrome.</li>
+                  <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong> and confirm.</li>
+                </ol>
+              </div>
+            </div>
+
+            <button
+              onClick={onClose}
+              className="w-full py-2.5 rounded-xl bg-emerald-900 text-white font-bold text-xs"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>

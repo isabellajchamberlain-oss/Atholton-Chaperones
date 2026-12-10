@@ -379,7 +379,7 @@
       return <span ref={containerRef} className="inline-flex items-center justify-center shrink-0" {...props} />;
     };
 
-    // Brand Crest: Basically the Pathfinder Logo
+    // Brand Crest: red shield with gold outline, white inner shield, and horizontal blue sword
 const BrandCrestLogo = ({ size = "md" }) => {
   const dims = size === "lg" ? "w-16 h-16" : "w-11 h-11";
   return (
@@ -400,14 +400,23 @@ const BrandCrestLogo = ({ size = "md" }) => {
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <circle cx="32" cy="32" r="25" stroke="#FBBF24" strokeOpacity="0.5" strokeWidth="1.5" />
-        {/* Inverted red shield */}
+        {/* Outer red shield (background margin) */}
+        <path
+          d="M10 7H54C57 7 58.5 10.5 56.5 13.5L35 54.5C33.5 57 30.5 57 29 54.5L7.5 13.5C5.5 10.5 7 7 10 7Z"
+          fill="#B91C1C"
+        />
+        {/* Gold-outlined red shield */}
         <path
           d="M14 11H50C52.2 11 53.4 13.5 52.2 15.6L34.4 49.6C33.2 51.8 30.8 51.8 29.6 49.6L11.8 15.6C10.6 13.5 11.8 11 14 11Z"
           fill="#B91C1C"
           stroke="#F59E0B"
           strokeWidth="2.2"
           strokeLinejoin="round"
+        />
+        {/* White inner shield behind the sword */}
+        <path
+          d="M20 22H44C45.5 22 46.3 23.5 45.5 24.8L36 40.2C34.4 42.8 29.6 42.8 28 40.2L18.5 24.8C17.7 23.5 18.5 22 20 22Z"
+          fill="#FFFFFF"
         />
         {/* Horizontal sword: grip, guard, blade, pommel */}
         <rect x="11" y="28.6" width="7.5" height="2.8" rx="1" fill="#1E3A8A" />

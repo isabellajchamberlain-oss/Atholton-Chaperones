@@ -777,6 +777,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
       const [unreadHistoryCount, setUnreadHistoryCount] = useState(0);
       const prevHistoryLenRef = useRef(null);
       const [installModalOpen, setInstallModalOpen] = useState(false);
+      const [searchOpen, setSearchOpen] = useState(false);
       const [searchQuery, setSearchQuery] = useState("");
       const [groupFilter, setGroupFilter] = useState("all");
 
@@ -3468,38 +3469,26 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      {atCampCount > 0 && (
-                        <StatusPill variant="info" icon="tent">
-                          {atCampCount} At Camp
-                        </StatusPill>
-                      )}
-                      {unknownCount > 0 ? (
-                        <StatusPill variant="danger" icon="alert-triangle">
-                          {unknownCount} Unknown
-                        </StatusPill>
-                      ) : (
-                        <StatusPill variant="success" icon="check-circle-2">
-                          All Accounted For
-                        </StatusPill>
-                      )}
-                    </div>
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row gap-2">
-                    <div className="relative flex-1">
-                      <Icon
-                        name="search"
-                        className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
-                      />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search Pathfinder name or unit..."
-                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs leading-4 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                      />
-                    </div>
+                    {searchOpen && (
+                      <div className="relative flex-1">
+                        <Icon
+                          name="search"
+                          className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"
+                        />
+                        <input
+                          id="pathfinder-search"
+                          type="text"
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          placeholder="Search Pathfinder name or unit..."
+                          autoFocus
+                          className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs leading-4 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                        />
+                      </div>
+                    )}
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         onClick={() => setGroupFilter("all")}
@@ -3533,6 +3522,23 @@ const BrandCrestLogo = ({ size = "md" }) => {
                         }
                       >
                         Unknown ({unknownCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (searchOpen) {
+                            setSearchOpen(false);
+                            setSearchQuery("");
+                          } else {
+                            setSearchOpen(true);
+                          }
+                        }}
+                        aria-expanded={searchOpen}
+                        aria-label={searchOpen ? "Close Pathfinder search" : "Search Pathfinders"}
+                        className="px-3 py-2 rounded-xl text-xs leading-4 font-bold active:scale-[0.97] transition bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5"
+                      >
+                        <Icon name={searchOpen ? "x" : "search"} className="w-3.5 h-3.5" />
+                        {searchOpen ? "Close Search" : "Search"}
                       </button>
                     </div>
                   </div>

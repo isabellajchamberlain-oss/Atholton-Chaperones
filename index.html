@@ -55,6 +55,10 @@
       from { opacity: 0; }
       to { opacity: 1; }
     }
+    @keyframes overlayFadeOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
     @keyframes sheetSlideUp {
       from {
         opacity: 0;
@@ -63,6 +67,16 @@
       to {
         opacity: 1;
         transform: translateY(0) scale(1);
+      }
+    }
+    @keyframes sheetSlideDown {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: translateY(32px) scale(0.98);
       }
     }
     @keyframes panelSlideInRight {
@@ -96,6 +110,12 @@
     .animate-sheet-slide-up {
       animation: sheetSlideUp 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
+    .animate-overlay-fade-out {
+      animation: overlayFadeOut 0.22s ease-in both;
+    }
+    .animate-sheet-slide-down {
+      animation: sheetSlideDown 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+    }
     .animate-panel-slide-in-right {
       animation: panelSlideInRight 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
     }
@@ -110,7 +130,9 @@
     }
     @media (prefers-reduced-motion: reduce) {
       .animate-overlay-fade,
+      .animate-overlay-fade-out,
       .animate-sheet-slide-up,
+      .animate-sheet-slide-down,
       .animate-panel-slide-in-right {
         animation: none;
       }
@@ -537,6 +559,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
       location: "",
       status: "inactive",
       chaperones: [],
+      formerChaperones: [],
       pathfinders: [],
     });
 
@@ -553,6 +576,9 @@ const BrandCrestLogo = ({ size = "md" }) => {
             : {
                 ...savedTrip,
                 chaperones: Array.isArray(savedTrip.chaperones) ? savedTrip.chaperones : [],
+                formerChaperones: Array.isArray(savedTrip.formerChaperones)
+                  ? savedTrip.formerChaperones
+                  : [],
                 pathfinders: Array.isArray(savedTrip.pathfinders) ? savedTrip.pathfinders : [],
               },
         history: isLegacyDemoTrip
@@ -768,10 +794,12 @@ const BrandCrestLogo = ({ size = "md" }) => {
         window.scrollTo(0, 0);
       };
       const [selectedPastTripId, setSelectedPastTripId] = useState(null);
+      const [rosterRemovalTarget, setRosterRemovalTarget] = useState(null);
       const [deleteTripTarget, setDeleteTripTarget] = useState(null);
       const [deleteTripStep, setDeleteTripStep] = useState(1);
       const [deleteConfirmText, setDeleteConfirmText] = useState("");
       const [selectedPathfinder, setSelectedPathfinder] = useState(null);
+      const [pathfinderModalClosing, setPathfinderModalClosing] = useState(false);
       const [unknownBtnShaking, setUnknownBtnShaking] = useState(false);
       const [historyOpen, setHistoryOpen] = useState(false);
       const [unreadHistoryCount, setUnreadHistoryCount] = useState(0);
@@ -1143,6 +1171,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
         setLoggedInChaperoneId(null);
         setPendingChaperoneId(null);
         setSelectedPathfinder(null);
+        setRosterRemovalTarget(null);
         setHistoryOpen(false);
       };
 
@@ -1192,10 +1221,50 @@ const BrandCrestLogo = ({ size = "md" }) => {
         (c) => c.id === loggedInChaperoneId
       );
 
+      const removalChaperone =
+        rosterRemovalTarget && rosterRemovalTarget.type === "staff"
+          ? (currentTrip.chaperones || []).find((c) => c.id === rosterRemovalTarget.id)
+          : null;
+      const removalPathfinder =
+        rosterRemovalTarget && rosterRemovalTarget.type === "pathfinder"
+          ? (currentTrip.pathfinders || []).find((pf) => pf.id === rosterRemovalTarget.id)
+          : null;
+      const removalAssignedPathfinderCount = removalChaperone
+        ? (currentTrip.pathfinders || []).filter(
+            (pf) =>
+              pf.currentChaperoneId === removalChaperone.id &&
+              pf.status === "assigned"
+          ).length
+        : 0;
+      const removalFallbackChaperone = removalChaperone
+        ? (currentTrip.chaperones || []).find((c) => c.id !== removalChaperone.id)
+        : null;
+
       const getChaperoneName = (chapId) => {
         if (chapId === "at_camp") return "At Camp (Basecamp)";
         const found = (currentTrip.chaperones || []).find((c) => c.id === chapId);
-        return found ? found.name : "Unassigned";
+        if (found) return found.name;
+        const former = (Array.isArray(currentTrip.formerChaperones)
+          ? currentTrip.formerChaperones
+          : []
+        ).find((c) => c.id === chapId);
+        return former ? former.name : "Unassigned";
+      };
+
+      const closePathfinderModal = () => {
+        if (pathfinderModalClosing) return;
+        const prefersReducedMotion =
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (prefersReducedMotion) {
+          setSelectedPathfinder(null);
+          return;
+        }
+        setPathfinderModalClosing(true);
+        window.setTimeout(() => {
+          setSelectedPathfinder(null);
+          setPathfinderModalClosing(false);
+        }, 220);
       };
 
       const handleAssignToMyGroup = (pf) => {
@@ -1400,6 +1469,177 @@ const BrandCrestLogo = ({ size = "md" }) => {
           "urgent"
         );
         setSelectedPathfinder(null);
+      };
+
+      const handleConfirmRosterRemoval = () => {
+        if (accountRole !== "admin" || !rosterRemovalTarget) return;
+
+        const now = Date.now();
+        let nextTrip;
+        let newHistoryEntries = [];
+        let notificationTitle;
+        let notificationMessage;
+
+        if (rosterRemovalTarget.type === "pathfinder") {
+          const pathfinder = (currentTrip.pathfinders || []).find(
+            (pf) => pf.id === rosterRemovalTarget.id
+          );
+          if (!pathfinder) {
+            setRosterRemovalTarget(null);
+            pushNotification(
+              "Roster Entry Not Found",
+              "That Pathfinder is no longer on the current trip roster.",
+              "warning"
+            );
+            return;
+          }
+
+          nextTrip = {
+            ...currentTrip,
+            pathfinders: (currentTrip.pathfinders || []).filter(
+              (pf) => pf.id !== pathfinder.id
+            ),
+          };
+          newHistoryEntries = [
+            {
+              id: "hist-" + now + "-roster-pf-" + pathfinder.id,
+              timestamp: formatNow(),
+              actorName: "Director",
+              pathfinderName: pathfinder.name,
+              type: "roster_removal",
+              detail: "Removed from the current trip roster by the Director.",
+            },
+          ];
+          notificationTitle = "Pathfinder Removed from Current Trip";
+          notificationMessage =
+            pathfinder.name +
+            " was removed from the live roster. The removal remains in trip history.";
+        } else if (rosterRemovalTarget.type === "staff") {
+          const chaperone = (currentTrip.chaperones || []).find(
+            (c) => c.id === rosterRemovalTarget.id
+          );
+          if (!chaperone) {
+            setRosterRemovalTarget(null);
+            pushNotification(
+              "Roster Entry Not Found",
+              "That staff member is no longer on the current trip roster.",
+              "warning"
+            );
+            return;
+          }
+
+          const remainingChaperones = (currentTrip.chaperones || []).filter(
+            (c) => c.id !== chaperone.id
+          );
+          const fallbackChaperone = remainingChaperones[0] || null;
+          const assignedPathfinders = (currentTrip.pathfinders || []).filter(
+            (pf) =>
+              pf.currentChaperoneId === chaperone.id &&
+              pf.status === "assigned"
+          );
+          const destinationName = fallbackChaperone
+            ? fallbackChaperone.name
+            : "At Camp (Basecamp)";
+          const nextPathfinders = (currentTrip.pathfinders || []).map((pf) => {
+            if (
+              pf.currentChaperoneId !== chaperone.id ||
+              pf.status !== "assigned"
+            ) {
+              return pf;
+            }
+            return fallbackChaperone
+              ? { ...pf, currentChaperoneId: fallbackChaperone.id }
+              : { ...pf, currentChaperoneId: "at_camp", status: "at_camp" };
+          });
+          const formerChaperones = Array.isArray(currentTrip.formerChaperones)
+            ? currentTrip.formerChaperones.filter((c) => c.id !== chaperone.id)
+            : [];
+          nextTrip = {
+            ...currentTrip,
+            chaperones: remainingChaperones,
+            formerChaperones: [...formerChaperones, chaperone],
+            pathfinders: nextPathfinders,
+          };
+          newHistoryEntries = assignedPathfinders.map((pf, index) => ({
+            id: "hist-" + now + "-staff-transfer-" + index,
+            timestamp: formatNow(),
+            actorName: "Director",
+            pathfinderName: pf.name,
+            type: "group_change",
+            detail:
+              "Reassigned from " +
+              chaperone.name +
+              " to " +
+              destinationName +
+              " after the staff member was removed from the current trip.",
+          }));
+          newHistoryEntries.unshift({
+            id: "hist-" + now + "-roster-staff-" + chaperone.id,
+            timestamp: formatNow(),
+            actorName: "Director",
+            pathfinderName: "Staff: " + chaperone.name,
+            type: "roster_removal",
+            detail:
+              "Removed from the current trip roster. " +
+              (assignedPathfinders.length
+                ? assignedPathfinders.length +
+                  " assigned Pathfinder" +
+                  (assignedPathfinders.length === 1 ? " was" : "s were") +
+                  " moved to " +
+                  destinationName +
+                  "."
+                : "No assigned Pathfinders needed reassignment."),
+          });
+
+          if (loggedInChaperoneId === chaperone.id) {
+            const fallbackId = fallbackChaperone ? fallbackChaperone.id : null;
+            setLoggedInChaperoneId(fallbackId);
+            setPendingChaperoneId((pendingId) =>
+              pendingId === chaperone.id ? null : pendingId
+            );
+            setRememberedChaperoneByTrip((prev) => {
+              const next = { ...prev };
+              if (fallbackId) {
+                next[currentTrip.id] = fallbackId;
+              } else {
+                delete next[currentTrip.id];
+              }
+              return next;
+            });
+          }
+
+          notificationTitle = "Staff Removed from Current Trip";
+          notificationMessage =
+            chaperone.name +
+            " was removed from the live roster. " +
+            (assignedPathfinders.length
+              ? assignedPathfinders.length +
+                " assigned Pathfinder" +
+                (assignedPathfinders.length === 1 ? " was" : "s were") +
+                " moved to " +
+                destinationName +
+                "."
+              : "No assigned Pathfinders needed reassignment.");
+        } else {
+          setRosterRemovalTarget(null);
+          pushNotification(
+            "Invalid Roster Action",
+            "The requested roster removal could not be completed.",
+            "warning"
+          );
+          return;
+        }
+
+        const nextHistory = [...newHistoryEntries, ...history];
+        setCurrentTrip(nextTrip);
+        setHistory(nextHistory);
+        syncStateToCloud(nextTrip, nextHistory, pastTrips, "admin_full");
+        if (lowDataOffline) {
+          setPendingSyncCount((count) => count + 1);
+        }
+        setRosterRemovalTarget(null);
+        setSelectedPathfinder(null);
+        pushNotification(notificationTitle, notificationMessage, "success");
       };
 
       const handleToggleOfflineMode = () => {
@@ -2015,6 +2255,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                 chaperoneCount: (currentTrip.chaperones || []).length,
                 incidentsResolved: history.filter((h) => h.type === "unknown_location").length,
                 chaperones: currentTrip.chaperones || [],
+                formerChaperones: currentTrip.formerChaperones || [],
                 pathfinders: currentTrip.pathfinders || [],
                 historyLog: history || [],
               },
@@ -3259,6 +3500,9 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       const archivedChaps = Array.isArray(inspectedTrip.chaperones)
                         ? inspectedTrip.chaperones
                         : [];
+                      const archivedFormerChaps = Array.isArray(inspectedTrip.formerChaperones)
+                        ? inspectedTrip.formerChaperones
+                        : [];
                       return (
                         <div className="space-y-4">
                           <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
@@ -3335,7 +3579,9 @@ const BrandCrestLogo = ({ size = "md" }) => {
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                                   {inspectedTrip.pathfinders.map((pf) => {
-                                    const chap = archivedChaps.find((c) => c.id === pf.currentChaperoneId);
+                                    const chap =
+                                      archivedChaps.find((c) => c.id === pf.currentChaperoneId) ||
+                                      archivedFormerChaps.find((c) => c.id === pf.currentChaperoneId);
                                     const locLabel =
                                       pf.status === "at_camp"
                                         ? "At Camp"
@@ -3372,7 +3618,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
                             {logEntries.length === 0 ? (
                               <p className="text-xs text-slate-500 italic py-4 text-center">
-                                No individual group-change events were recorded for this archived trip.
+                                No trip activity or group-change events were recorded for this archived trip.
                               </p>
                             ) : (
                               <div className="space-y-2.5">
@@ -3385,6 +3631,8 @@ const BrandCrestLogo = ({ size = "md" }) => {
                                         ? "bg-rose-50 border-rose-200"
                                         : item.type === "at_camp"
                                         ? "bg-sky-50 border-sky-200"
+                                        : item.type === "roster_removal"
+                                        ? "bg-amber-50 border-amber-200"
                                         : "bg-slate-50 border-slate-200")
                                     }
                                   >
@@ -3395,6 +3643,8 @@ const BrandCrestLogo = ({ size = "md" }) => {
                                             ? "text-rose-700"
                                             : item.type === "at_camp"
                                             ? "text-sky-800"
+                                            : item.type === "roster_removal"
+                                            ? "text-amber-800"
                                             : "text-emerald-800"
                                         }
                                       >
@@ -3673,9 +3923,29 @@ const BrandCrestLogo = ({ size = "md" }) => {
                               </StatusPill>
                             )}
                           </div>
-                          <StatusPill variant={isMyGroup ? "success" : "info"} icon="users">
-                            {kidsInGroup.length} Pathfinder{kidsInGroup.length === 1 ? "" : "s"}
-                          </StatusPill>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <StatusPill variant={isMyGroup ? "success" : "info"} icon="users">
+                              {kidsInGroup.length} Pathfinder{kidsInGroup.length === 1 ? "" : "s"}
+                            </StatusPill>
+                            {accountRole === "admin" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setRosterRemovalTarget({ type: "staff", id: chap.id })
+                                }
+                                aria-label={"Remove " + chap.name + " from the current trip"}
+                                title="Remove staff from current trip"
+                                className={
+                                  "p-2 rounded-lg transition " +
+                                  (isMyGroup
+                                    ? "text-rose-100 hover:bg-white/15"
+                                    : "text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-950/60")
+                                }
+                              >
+                                <Icon name="user-minus" className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
                         </div>
 
                         {kidsInGroup.length === 0 ? (
@@ -3723,8 +3993,20 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
           {/* PATHFINDER ACTION MODAL */}
           {selectedPathfinder && (
-            <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-overlay-fade">
-              <div className="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 shadow-xl ring-1 ring-black/5 dark:ring-white/10 animate-sheet-slide-up">
+            <div
+              className={
+                "fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 " +
+                (pathfinderModalClosing ? "animate-overlay-fade-out" : "animate-overlay-fade")
+              }
+            >
+              <div
+                className={
+                  "bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-6 shadow-xl ring-1 ring-black/5 dark:ring-white/10 " +
+                  (pathfinderModalClosing
+                    ? "animate-sheet-slide-down pointer-events-none"
+                    : "animate-sheet-slide-up")
+                }
+              >
                 <div className="flex items-start justify-between mb-4">
                   <div>
                     <StatusPill variant="success" icon="user-cog">
@@ -3751,10 +4033,14 @@ const BrandCrestLogo = ({ size = "md" }) => {
                     </div>
                   </div>
                   <button
-                    onClick={() => setSelectedPathfinder(null)}
-                    className="p-2 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-600 dark:text-slate-300 active:scale-[0.97] transition"
+                    type="button"
+                    onClick={closePathfinderModal}
+                    disabled={pathfinderModalClosing}
+                    aria-label="Close Pathfinder status"
+                    title="Close"
+                    className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 active:scale-[0.97] transition flex items-center justify-center font-black text-xl leading-none shrink-0"
                   >
-                    <Icon name="x" className="w-4 h-4" />
+                    <span aria-hidden="true">X</span>
                   </button>
                 </div>
 
@@ -3817,6 +4103,23 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       </div>
                     </div>
                   </button>
+
+                  {accountRole === "admin" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRosterRemovalTarget({
+                          type: "pathfinder",
+                          id: selectedPathfinder.id,
+                        });
+                        setSelectedPathfinder(null);
+                      }}
+                      className="w-full p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/70 ring-1 ring-rose-300 dark:ring-rose-800 text-rose-800 dark:text-rose-200 text-sm font-bold flex items-center justify-center gap-2 transition"
+                    >
+                      <Icon name="user-minus" className="w-4 h-4" />
+                      Remove Pathfinder from Current Trip
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -3867,6 +4170,8 @@ const BrandCrestLogo = ({ size = "md" }) => {
                           ? "bg-rose-50/80 ring-rose-200"
                           : item.type === "at_camp"
                           ? "bg-sky-50/80 ring-sky-200"
+                          : item.type === "roster_removal"
+                          ? "bg-amber-50/80 ring-amber-200"
                           : "bg-slate-50 ring-black/5")
                       }
                     >
@@ -3882,6 +4187,10 @@ const BrandCrestLogo = ({ size = "md" }) => {
                           ) : item.type === "at_camp" ? (
                             <StatusPill variant="info" icon="tent">
                               At Camp
+                            </StatusPill>
+                          ) : item.type === "roster_removal" ? (
+                            <StatusPill variant="warning" icon="user-minus">
+                              Roster Removal
                             </StatusPill>
                           ) : (
                             <StatusPill variant="success" icon="arrow-left-right">
@@ -3899,6 +4208,89 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       </div>
                     </div>
                   ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {accountRole === "admin" && rosterRemovalTarget && (
+            <div
+              onClick={() => setRosterRemovalTarget(null)}
+              className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 animate-overlay-fade"
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="roster-removal-title"
+                onClick={(e) => e.stopPropagation()}
+                className="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl border-2 border-rose-200 dark:border-rose-800 space-y-4 animate-sheet-slide-up"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
+                    <Icon name="user-minus" className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3
+                      id="roster-removal-title"
+                      className="text-base font-extrabold text-slate-900 dark:text-slate-100"
+                    >
+                      Remove from Current Trip?
+                    </h3>
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300 mt-1">
+                      {rosterRemovalTarget.type === "staff" && removalChaperone ? (
+                        <>
+                          Remove <strong>{removalChaperone.name}</strong> from the active staff roster?{" "}
+                          {removalAssignedPathfinderCount > 0
+                            ? removalFallbackChaperone
+                              ? removalAssignedPathfinderCount +
+                                " assigned Pathfinder" +
+                                (removalAssignedPathfinderCount === 1 ? " will" : "s will") +
+                                " be reassigned to " +
+                                removalFallbackChaperone.name +
+                                "."
+                              : removalAssignedPathfinderCount +
+                                " assigned Pathfinder" +
+                                (removalAssignedPathfinderCount === 1 ? " will" : "s will") +
+                                " be moved to At Camp (Basecamp), since no other staff remain."
+                            : "No assigned Pathfinders need reassignment."}
+                        </>
+                      ) : rosterRemovalTarget.type === "pathfinder" && removalPathfinder ? (
+                        <>
+                          Remove <strong>{removalPathfinder.name}</strong> from the active Pathfinder roster?
+                          {" "}A trip-history record will be kept.
+                        </>
+                      ) : (
+                        "This roster entry is no longer available."
+                      )}
+                    </p>
+                    {rosterRemovalTarget.type === "staff" && removalChaperone && (
+                      <p className="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400 mt-2">
+                        Pathfinders marked Unknown will keep this staff member as their last known contact.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRosterRemovalTarget(null)}
+                    className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!removalChaperone && !removalPathfinder}
+                    onClick={handleConfirmRosterRemoval}
+                    className={
+                      "flex-1 py-2.5 rounded-xl font-extrabold transition " +
+                      (removalChaperone || removalPathfinder
+                        ? "bg-rose-600 hover:bg-rose-700 text-white"
+                        : "bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-300 cursor-not-allowed")
+                    }
+                  >
+                    Remove from Trip
+                  </button>
                 </div>
               </div>
             </div>

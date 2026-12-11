@@ -2396,7 +2396,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
           {/* Top Navigation Bar — Frosted Translucent Glass Layer */}
           <header className="bg-emerald-950/90 backdrop-blur-lg text-white px-4 py-3.5 sticky top-0 z-30 shadow-sm border-b border-white/10">
             <div className="max-w-3xl mx-auto flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0 w-full sm:w-auto">
+              <div className="flex items-center gap-3 min-w-0">
                 <button
                   type="button"
                   onClick={handleToggleTheme}
@@ -2424,11 +2424,11 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 w-full sm:w-auto sm:shrink-0">
+              <div className="ml-auto flex items-center justify-end gap-2 shrink-0">
                 <div className="flex flex-col items-stretch gap-1">
                   <button
                     onClick={() => setHistoryOpen(true)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs leading-4 font-semibold flex items-center gap-1.5 relative active:scale-[0.97] transition"
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-1.5 relative active:scale-[0.97] transition"
                   >
                     <Icon name="history" className="w-3.5 h-3.5 text-amber-300" />
                     <span>History</span>
@@ -3639,7 +3639,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                                   </StatusPill>
                                 </div>
                                 <div className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-0.5">
-                                  {pf.unit} • Primary: {getChaperoneName(pf.primaryChaperoneId)}
+                                  Primary: {getChaperoneName(pf.primaryChaperoneId)}
                                 </div>
                               </div>
                               <span className="text-xs leading-4 font-semibold text-sky-800 dark:text-sky-200 bg-white dark:bg-slate-900 ring-1 ring-black/5 dark:ring-white/10 px-2.5 py-1 rounded-lg shrink-0">
@@ -3684,6 +3684,16 @@ const BrandCrestLogo = ({ size = "md" }) => {
                         >
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-extrabold text-sm leading-5 tracking-tight">{chap.name}</span>
+                            {chap.unit && (
+                              <span
+                                className={
+                                  "text-xs leading-4 font-semibold " +
+                                  (isMyGroup ? "text-emerald-100" : "text-slate-500 dark:text-slate-400")
+                                }
+                              >
+                                {chap.unit}
+                              </span>
+                            )}
                             {isMyGroup && (
                               <StatusPill variant="warning" icon="star">
                                 My Group
@@ -3723,7 +3733,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                                       )}
                                     </div>
                                     <div className="text-xs leading-4 text-slate-500 dark:text-slate-400 mt-0.5">
-                                      {pf.unit} • Primary: {getChaperoneName(pf.primaryChaperoneId)}
+                                      Primary: {getChaperoneName(pf.primaryChaperoneId)}
                                     </div>
                                   </div>
                                   <span className="text-xs leading-4 font-semibold text-emerald-800 dark:text-emerald-200 bg-white dark:bg-slate-900 ring-1 ring-black/5 dark:ring-white/10 px-2.5 py-1 rounded-lg shrink-0">

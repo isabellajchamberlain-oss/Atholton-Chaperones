@@ -527,140 +527,44 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
     const STORAGE_KEY = "atholton_chaperones_state_v2";
 
-    const INITIAL_TRIP = {
-      id: "trip-fall-camporee-2026",
-      title: "Chesapeake Fall Camporee",
-      dates: "Nov 13 – Nov 15, 2026",
-      location: "Camp Shores, MD",
-      status: "active",
-      chaperones: [
-        { id: "chap-1", name: "Director", role: "Director", unit: "Command / All" },
-        { id: "chap-2", name: "Marcus Sterling", role: "Counselor", unit: "Friends Boys" },
-        { id: "chap-3", name: "Hannah Brooks", role: "Counselor", unit: "Cassiopeia Girls" },
-        { id: "chap-4", name: "David Kim", role: "Junior Staff", unit: "Trailblazers" },
-      ],
-      pathfinders: [
-        { id: "pf-1", name: "Liam Carter", unit: "Friends Boys", primaryChaperoneId: "chap-2", currentChaperoneId: "chap-2", status: "assigned" },
-        { id: "pf-2", name: "Noah Ramirez", unit: "Friends Boys", primaryChaperoneId: "chap-2", currentChaperoneId: "chap-2", status: "assigned" },
-        { id: "pf-3", name: "Ethan Patel", unit: "Friends Boys", primaryChaperoneId: "chap-2", currentChaperoneId: "chap-2", status: "assigned" },
-        { id: "pf-4", name: "Maya Lin", unit: "Cassiopeia Girls", primaryChaperoneId: "chap-3", currentChaperoneId: "chap-3", status: "assigned" },
-        { id: "pf-5", name: "Chloe Bennett", unit: "Cassiopeia Girls", primaryChaperoneId: "chap-3", currentChaperoneId: "chap-3", status: "assigned" },
-        { id: "pf-6", name: "Sofia Morales", unit: "Cassiopeia Girls", primaryChaperoneId: "chap-3", currentChaperoneId: "chap-3", status: "at_camp" },
-        { id: "pf-7", name: "Caleb Foster", unit: "Trailblazers", primaryChaperoneId: "chap-4", currentChaperoneId: "chap-4", status: "assigned" },
-        { id: "pf-8", name: "Zoe Okafor", unit: "Trailblazers", primaryChaperoneId: "chap-4", currentChaperoneId: "chap-3", status: "assigned" },
-      ],
-    };
+    const LEGACY_DEMO_TRIP_ID = "trip-fall-camporee-2026";
+    const LEGACY_DEMO_HISTORY_IDS = new Set(["hist-1", "hist-2", "hist-3"]);
+    const LEGACY_DEMO_PAST_TRIP_IDS = new Set(["past-1", "past-2"]);
+    const createEmptyTrip = () => ({
+      id: "",
+      title: "",
+      dates: "",
+      location: "",
+      status: "inactive",
+      chaperones: [],
+      pathfinders: [],
+    });
 
-    const INITIAL_HISTORY = [
-      {
-        id: "hist-1",
-        timestamp: "4:15 PM",
-        actorName: "Hannah Brooks",
-        pathfinderName: "Zoe Okafor",
-        type: "group_change",
-        detail: "Joined Hannah Brooks's group (from David Kim)",
-      },
-      {
-        id: "hist-2",
-        timestamp: "3:40 PM",
-        actorName: "Hannah Brooks",
-        pathfinderName: "Sofia Morales",
-        type: "at_camp",
-        detail: "Checked in At Camp (Basecamp)",
-      },
-      {
-        id: "hist-3",
-        timestamp: "2:05 PM",
-        actorName: "Director",
-        pathfinderName: "All Roster",
-        type: "trip_start",
-        detail: "Activated Chesapeake Fall Camporee roster",
-      },
-    ];
+    function cleanSavedTripState(savedState) {
+      const state = savedState && typeof savedState === "object" ? savedState : {};
+      const isLegacyDemoTrip =
+        state.currentTrip && state.currentTrip.id === LEGACY_DEMO_TRIP_ID;
+      const savedTrip = state.currentTrip;
 
-    const INITIAL_PAST_TRIPS = [
-      {
-        id: "past-1",
-        title: "Blue Ridge Backpacking Expedition",
-        dates: "Sep 18 – Sep 20, 2026",
-        location: "Shenandoah National Park, VA",
-        pathfinderCount: 14,
-        chaperoneCount: 4,
-        incidentsResolved: 1,
-        chaperones: [
-          { id: "p1-c1", name: "Director", role: "Director", unit: "Command / All" },
-          { id: "p1-c2", name: "Marcus Sterling", role: "Counselor", unit: "Friends Boys" },
-          { id: "p1-c3", name: "Hannah Brooks", role: "Counselor", unit: "Cassiopeia Girls" },
-          { id: "p1-c4", name: "David Kim", role: "Junior Staff", unit: "Trailblazers" },
-        ],
-        historyLog: [
-          {
-            id: "p1-h1",
-            timestamp: "Sep 19, 4:32 PM",
-            actorName: "Marcus Sterling",
-            pathfinderName: "Liam Carter",
-            type: "group_change",
-            detail: "Found & added to Marcus Sterling's group (was: Unknown Location)",
-          },
-          {
-            id: "p1-h2",
-            timestamp: "Sep 19, 4:18 PM",
-            actorName: "David Kim",
-            pathfinderName: "Liam Carter",
-            type: "unknown_location",
-            detail: "Marked UNKNOWN LOCATION by David Kim (last: David Kim)",
-          },
-          {
-            id: "p1-h3",
-            timestamp: "Sep 19, 1:10 PM",
-            actorName: "Hannah Brooks",
-            pathfinderName: "Sofia Morales",
-            type: "at_camp",
-            detail: "Checked in At Camp / Basecamp (was: Hannah Brooks)",
-          },
-          {
-            id: "p1-h4",
-            timestamp: "Sep 18, 5:00 PM",
-            actorName: "Director",
-            pathfinderName: "All Roster",
-            type: "trip_start",
-            detail: "Activated Blue Ridge Backpacking Expedition roster",
-          },
-        ],
-      },
-      {
-        id: "past-2",
-        title: "Summer Canoe & Trail Honors",
-        dates: "Jul 10 – Jul 12, 2026",
-        location: "Patapsco Valley State Park, MD",
-        pathfinderCount: 19,
-        chaperoneCount: 5,
-        incidentsResolved: 0,
-        chaperones: [
-          { id: "p2-c1", name: "Director", role: "Director", unit: "Command / All" },
-          { id: "p2-c2", name: "Marcus Sterling", role: "Counselor", unit: "Friends Boys" },
-          { id: "p2-c3", name: "Hannah Brooks", role: "Counselor", unit: "Cassiopeia Girls" },
-        ],
-        historyLog: [
-          {
-            id: "p2-h1",
-            timestamp: "Jul 11, 2:45 PM",
-            actorName: "Hannah Brooks",
-            pathfinderName: "Maya Lin",
-            type: "group_change",
-            detail: "Added to Hannah Brooks's group (was: At Camp (Basecamp))",
-          },
-          {
-            id: "p2-h2",
-            timestamp: "Jul 10, 3:15 PM",
-            actorName: "Director",
-            pathfinderName: "All Roster",
-            type: "trip_start",
-            detail: "Activated Summer Canoe & Trail Honors roster",
-          },
-        ],
-      },
-    ];
+      return {
+        currentTrip:
+          !savedTrip || isLegacyDemoTrip
+            ? createEmptyTrip()
+            : {
+                ...savedTrip,
+                chaperones: Array.isArray(savedTrip.chaperones) ? savedTrip.chaperones : [],
+                pathfinders: Array.isArray(savedTrip.pathfinders) ? savedTrip.pathfinders : [],
+              },
+        history: isLegacyDemoTrip
+          ? []
+          : (Array.isArray(state.history) ? state.history : []).filter(
+              (entry) => entry && !LEGACY_DEMO_HISTORY_IDS.has(entry.id)
+            ),
+        pastTrips: (Array.isArray(state.pastTrips) ? state.pastTrips : []).filter(
+          (trip) => trip && !LEGACY_DEMO_PAST_TRIP_IDS.has(trip.id)
+        ),
+      };
+    }
 
     // Scrambled storage helpers using built-in browser AES-GCM (with clean fallback if crypto is unavailable)
     const SCRAMBLE_TAG = "ATH_SCR_V1:";
@@ -831,31 +735,32 @@ const BrandCrestLogo = ({ size = "md" }) => {
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
           if (saved && saved.startsWith("{")) {
-            return JSON.parse(saved).currentTrip || INITIAL_TRIP;
+            return cleanSavedTripState(JSON.parse(saved)).currentTrip;
           }
         } catch (e) {}
-        return INITIAL_TRIP;
+        return createEmptyTrip();
       });
 
       const [history, setHistory] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
           if (saved && saved.startsWith("{")) {
-            return JSON.parse(saved).history || INITIAL_HISTORY;
+            return cleanSavedTripState(JSON.parse(saved)).history;
           }
         } catch (e) {}
-        return INITIAL_HISTORY;
+        return [];
       });
 
       const [pastTrips, setPastTrips] = useState(() => {
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
           if (saved && saved.startsWith("{")) {
-            return JSON.parse(saved).pastTrips || INITIAL_PAST_TRIPS;
+            return cleanSavedTripState(JSON.parse(saved)).pastTrips;
           }
         } catch (e) {}
-        return INITIAL_PAST_TRIPS;
+        return [];
       });
+      const hasActiveTrip = Boolean(currentTrip.id);
 
       const [adminView, setAdminView] = useState("home");
       const navigateAdminView = (view) => {
@@ -922,9 +827,10 @@ const BrandCrestLogo = ({ size = "md" }) => {
             if (raw) {
               const parsed = await loadScrambledPayload(raw);
               if (!cancelled && parsed) {
-                if (parsed.currentTrip) setCurrentTrip(parsed.currentTrip);
-                if (parsed.history) setHistory(parsed.history);
-                if (parsed.pastTrips) setPastTrips(parsed.pastTrips);
+                const cleanState = cleanSavedTripState(parsed);
+                setCurrentTrip(cleanState.currentTrip);
+                setHistory(cleanState.history);
+                setPastTrips(cleanState.pastTrips);
               }
             }
           } catch (e) {}
@@ -1019,17 +925,10 @@ const BrandCrestLogo = ({ size = "md" }) => {
             setInitialCloudSyncDone(true);
             if (!remoteData || !remoteData.currentTrip) return;
 
-            const safeTrip = {
-              ...remoteData.currentTrip,
-              chaperones: Array.isArray(remoteData.currentTrip.chaperones)
-                ? remoteData.currentTrip.chaperones
-                : [],
-              pathfinders: Array.isArray(remoteData.currentTrip.pathfinders)
-                ? remoteData.currentTrip.pathfinders
-                : [],
-            };
-            const safeHistory = Array.isArray(remoteData.history) ? remoteData.history : [];
-            const safePastTrips = Array.isArray(remoteData.pastTrips) ? remoteData.pastTrips : [];
+            const cleanState = cleanSavedTripState(remoteData);
+            const safeTrip = cleanState.currentTrip;
+            const safeHistory = cleanState.history;
+            const safePastTrips = cleanState.pastTrips;
 
             const sig = JSON.stringify({
               currentTrip: safeTrip,
@@ -1087,8 +986,10 @@ const BrandCrestLogo = ({ size = "md" }) => {
           setSelectedPathfinder(null);
           setGroupFilter("all");
           pushNotification(
-            "New Active Trip Published",
-            "The Director launched \"" + currentTrip.title + "\". Please tap \"This Is Me\" to join your group.",
+            hasActiveTrip ? "New Active Trip Published" : "No Active Trip",
+            hasActiveTrip
+              ? "The Director launched \"" + currentTrip.title + "\". Please tap \"This Is Me\" to join your group."
+              : "Please ask the Director to publish a trip roster before checking in.",
             "info"
           );
         }
@@ -2102,21 +2003,23 @@ const BrandCrestLogo = ({ size = "md" }) => {
           );
           return;
         }
-        const nextPastTrips = [
-          {
-            id: currentTrip.id,
-            title: currentTrip.title,
-            dates: currentTrip.dates,
-            location: currentTrip.location,
-            pathfinderCount: (currentTrip.pathfinders || []).length,
-            chaperoneCount: (currentTrip.chaperones || []).length,
-            incidentsResolved: history.filter((h) => h.type === "unknown_location").length,
-            chaperones: currentTrip.chaperones || [],
-            pathfinders: currentTrip.pathfinders || [],
-            historyLog: history || [],
-          },
-          ...pastTrips,
-        ];
+        const nextPastTrips = hasActiveTrip
+          ? [
+              {
+                id: currentTrip.id,
+                title: currentTrip.title,
+                dates: currentTrip.dates,
+                location: currentTrip.location,
+                pathfinderCount: (currentTrip.pathfinders || []).length,
+                chaperoneCount: (currentTrip.chaperones || []).length,
+                incidentsResolved: history.filter((h) => h.type === "unknown_location").length,
+                chaperones: currentTrip.chaperones || [],
+                pathfinders: currentTrip.pathfinders || [],
+                historyLog: history || [],
+              },
+              ...pastTrips,
+            ]
+          : pastTrips;
         setPastTrips(nextPastTrips);
 
         const newActiveTrip = {
@@ -2371,7 +2274,9 @@ const BrandCrestLogo = ({ size = "md" }) => {
                 <BrandCrestLogo size="sm" />
                 <div>
                   <h1 className="font-extrabold text-sm leading-5 tracking-tight">Atholton Chaperones</h1>
-                  <p className="text-xs leading-4 text-emerald-200">{currentTrip.title}</p>
+                  <p className="text-xs leading-4 text-emerald-200">
+                    {hasActiveTrip ? currentTrip.title : "No active trip"}
+                  </p>
                 </div>
               </div>
             </header>
@@ -2379,19 +2284,36 @@ const BrandCrestLogo = ({ size = "md" }) => {
             <main className="flex-1 max-w-md w-full mx-auto p-4 flex flex-col justify-between">
               <div>
                 <div className="bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/60 dark:to-slate-900 ring-1 ring-black/5 dark:ring-white/10 rounded-2xl p-6 mb-4 shadow-sm">
-                  <StatusPill variant="success" icon="compass">
-                    Active Trip Check-In
-                  </StatusPill>
-                  <h2 className="text-[18px] leading-6 font-extrabold tracking-tight text-emerald-950 dark:text-white mt-2">
-                    Which chaperone are you?
-                  </h2>
-                  <p className="text-xs leading-4 text-emerald-800 dark:text-emerald-200/80 mt-1.5">
-                    Tap your name below and confirm with <strong>"This Is Me"</strong> to join the live trip roster.
-                  </p>
+                  {hasActiveTrip ? (
+                    <>
+                      <StatusPill variant="success" icon="compass">
+                        Active Trip Check-In
+                      </StatusPill>
+                      <h2 className="text-[18px] leading-6 font-extrabold tracking-tight text-emerald-950 dark:text-white mt-2">
+                        Which chaperone are you?
+                      </h2>
+                      <p className="text-xs leading-4 text-emerald-800 dark:text-emerald-200/80 mt-1.5">
+                        Tap your name below and confirm with <strong>"This Is Me"</strong> to join the live trip roster.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <StatusPill variant="warning" icon="calendar-clock">
+                        No Active Trip
+                      </StatusPill>
+                      <h2 className="text-[18px] leading-6 font-extrabold tracking-tight text-emerald-950 dark:text-white mt-2">
+                        There isn’t a trip to join yet.
+                      </h2>
+                      <p className="text-xs leading-4 text-emerald-800 dark:text-emerald-200/80 mt-1.5">
+                        Please ask the Director to publish a trip roster before checking in.
+                      </p>
+                    </>
+                  )}
                 </div>
 
-                <div className="space-y-3">
-                  {(currentTrip.chaperones || []).map((chap) => {
+                {hasActiveTrip && (
+                  <div className="space-y-3">
+                    {(currentTrip.chaperones || []).map((chap) => {
                     const isSelected = pendingChaperoneId === chap.id;
                     const assignedCount = (currentTrip.pathfinders || []).filter(
                       (p) => p.currentChaperoneId === chap.id && p.status === "assigned"
@@ -2440,26 +2362,29 @@ const BrandCrestLogo = ({ size = "md" }) => {
                         </StatusPill>
                       </button>
                     );
-                  })}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
 
-              <div className="pt-6 pb-2">
-                <button
-                  type="button"
-                  disabled={!pendingChaperoneId}
-                  onClick={handleConfirmThisIsMe}
-                  className={
-                    "w-full py-3.5 rounded-2xl font-extrabold text-sm leading-5 flex items-center justify-center gap-2 transition active:scale-[0.97] " +
-                    (pendingChaperoneId
-                      ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xl cursor-pointer"
-                      : "bg-slate-300 dark:bg-slate-800 text-slate-500 cursor-not-allowed")
-                  }
-                >
-                  <Icon name="user-check" className="w-5 h-5" />
-                  This Is Me
-                </button>
-              </div>
+              {hasActiveTrip && (
+                <div className="pt-6 pb-2">
+                  <button
+                    type="button"
+                    disabled={!pendingChaperoneId}
+                    onClick={handleConfirmThisIsMe}
+                    className={
+                      "w-full py-3.5 rounded-2xl font-extrabold text-sm leading-5 flex items-center justify-center gap-2 transition active:scale-[0.97] " +
+                      (pendingChaperoneId
+                        ? "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-xl cursor-pointer"
+                        : "bg-slate-300 dark:bg-slate-800 text-slate-500 cursor-not-allowed")
+                    }
+                  >
+                    <Icon name="user-check" className="w-5 h-5" />
+                    This Is Me
+                  </button>
+                </div>
+              )}
             </main>
           </div>
         );
@@ -2630,8 +2555,15 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
                 <div className="grid grid-cols-1 gap-4">
                   <button
+                    type="button"
+                    disabled={!hasActiveTrip}
                     onClick={() => navigateAdminView("current")}
-                    className="bg-gradient-to-r from-emerald-900 to-emerald-950 hover:from-emerald-800 hover:to-emerald-900 text-white rounded-2xl p-5 text-left shadow-sm ring-1 ring-white/10 active:scale-[0.97] transition flex items-center justify-between group"
+                    className={
+                      "bg-gradient-to-r from-emerald-900 to-emerald-950 text-white rounded-2xl p-5 text-left shadow-sm ring-1 ring-white/10 transition flex items-center justify-between " +
+                      (hasActiveTrip
+                        ? "hover:from-emerald-800 hover:to-emerald-900 active:scale-[0.97] group"
+                        : "opacity-75 cursor-not-allowed")
+                    }
                   >
                     <div className="flex items-start gap-4">
                       <div className="w-12 h-12 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
@@ -2640,19 +2572,35 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="font-extrabold text-[18px] leading-6 tracking-tight">
-                            1. View Current Trip
+                            {hasActiveTrip ? "1. View Current Trip" : "No Active Trip"}
                           </span>
-                          <StatusPill variant="success" icon="radio">
-                            Live
-                          </StatusPill>
+                          {hasActiveTrip ? (
+                            <StatusPill variant="success" icon="radio">
+                              Live
+                            </StatusPill>
+                          ) : (
+                            <StatusPill variant="warning" icon="calendar-clock">
+                              Waiting
+                            </StatusPill>
+                          )}
                         </div>
                         <p className="text-xs leading-4 text-emerald-200 mt-1.5">
-                          {currentTrip.title} ({(currentTrip.pathfinders || []).length} Pathfinders • {atCampCount} At Camp •{" "}
-                          {unknownCount > 0 ? unknownCount + " Unknown Location!" : "All Accounted For"})
+                          {hasActiveTrip
+                            ? currentTrip.title +
+                              " (" +
+                              (currentTrip.pathfinders || []).length +
+                              " Pathfinders • " +
+                              atCampCount +
+                              " At Camp • " +
+                              (unknownCount > 0 ? unknownCount + " Unknown Location!" : "All Accounted For") +
+                              ")"
+                            : "Publish a new trip roster to get started."}
                         </p>
                       </div>
                     </div>
-                    <Icon name="chevron-right" className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition" />
+                    {hasActiveTrip && (
+                      <Icon name="chevron-right" className="w-5 h-5 text-amber-300 group-hover:translate-x-1 transition" />
+                    )}
                   </button>
 
                   <button
@@ -2874,13 +2822,13 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       {showQuickPaste && (
                         <div className="bg-white dark:bg-slate-900 rounded-xl border border-emerald-200 dark:border-emerald-800 p-3 space-y-2">
                           <label className="block text-[11px] font-bold text-slate-800 dark:text-slate-200">
-                            Quick Paste Lines (one per line: <span className="font-normal text-slate-500 dark:text-slate-400">Pathfinder Name - Chaperone Name</span> or <span className="font-normal text-slate-500 dark:text-slate-400">Name, Chaperone, Unit</span>)
+                            Quick Paste Lines (one per line: <span className="font-normal text-slate-500 dark:text-slate-400">Chaperone Names on top</span> and <span className="font-normal text-slate-500 dark:text-slate-400">Pathfinder Names on the bottom</span>)
                           </label>
                           <textarea
                             rows={4}
                             value={quickPasteText}
                             onChange={(e) => setQuickPasteText(e.target.value)}
-                            placeholder={"Liam Carter - Marcus Sterling\nMaya Lin - Hannah Brooks\nZoe Okafor - David Kim"}
+                            placeholder={"Mr. Carter - Mr. Sterling\nMaya L - Hannah B\nZoe O - David K"}
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 text-xs focus:outline-none focus:border-emerald-600"
                           />
                           <div className="flex justify-end gap-2">
@@ -3245,11 +3193,11 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       </div>
 
                       {pastTrips.length === 0 ? (
-                        <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-2">
+                        <div className="bg-white dark:bg-slate-900 rounded-2xl p-8 border border-slate-200 dark:border-slate-700 text-center space-y-2">
                           <Icon name="folder-clock" className="w-8 h-8 text-slate-400 mx-auto" />
-                          <div className="font-extrabold text-sm text-slate-800">No Archived Trip History</div>
-                          <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                            All archived trip logs have been permanently deleted. Future completed trips will appear here when a new trip is published.
+                          <div className="font-extrabold text-sm text-slate-800 dark:text-slate-100">No Archived Trip History</div>
+                          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                            Past trips will appear here as you launch new trips.
                           </p>
                         </div>
                       ) : (
@@ -3927,7 +3875,11 @@ const BrandCrestLogo = ({ size = "md" }) => {
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                  {history.map((item) => (
+                  {history.length === 0 ? (
+                    <p className="text-sm text-slate-500 text-center py-8">
+                      No changes have been recorded for this trip yet.
+                    </p>
+                  ) : history.map((item) => (
                     <div
                       key={item.id}
                       className={
@@ -3985,7 +3937,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
             >
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border-2 border-rose-300 space-y-4 animate-sheet-slide-up"
+                className="bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl border-2 border-rose-300 dark:border-rose-800 space-y-4 animate-sheet-slide-up"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -3993,10 +3945,10 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       <Icon name="alert-triangle" className="w-5 h-5" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700">
+                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300">
                         Step {deleteTripStep} of 3 • Permanent Deletion
                       </span>
-                      <h3 className="text-base font-extrabold text-slate-900">
+                      <h3 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
                         Delete Sensitive Trip History
                       </h3>
                     </div>
@@ -4008,7 +3960,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       setDeleteTripStep(1);
                       setDeleteConfirmText("");
                     }}
-                    className="p-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600"
+                    className="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300"
                   >
                     <Icon name="x" className="w-4 h-4" />
                   </button>
@@ -4016,16 +3968,16 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
                 {/* Progress indicator */}
                 <div className="grid grid-cols-3 gap-1.5">
-                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 1 ? "bg-rose-600" : "bg-slate-200")} />
-                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 2 ? "bg-rose-600" : "bg-slate-200")} />
-                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 3 ? "bg-rose-600" : "bg-slate-200")} />
+                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 1 ? "bg-rose-600" : "bg-slate-200 dark:bg-slate-700")} />
+                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 2 ? "bg-rose-600" : "bg-slate-200 dark:bg-slate-700")} />
+                  <div className={"h-1.5 rounded-full " + (deleteTripStep >= 3 ? "bg-rose-600" : "bg-slate-200 dark:bg-slate-700")} />
                 </div>
 
                 {deleteTripStep === 1 && (
-                  <div className="space-y-3 text-xs text-slate-700">
-                    <div className="bg-rose-50 border border-rose-200 rounded-xl p-3">
-                      <div className="font-extrabold text-rose-950">{deleteTripTarget.title}</div>
-                      <div className="text-rose-800 mt-0.5">
+                  <div className="space-y-3 text-xs text-slate-700 dark:text-slate-200">
+                    <div className="bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl p-3">
+                      <div className="font-extrabold text-rose-950 dark:text-rose-100">{deleteTripTarget.title}</div>
+                      <div className="text-rose-800 dark:text-rose-200 mt-0.5">
                         {deleteTripTarget.dates} • {deleteTripTarget.location}
                       </div>
                     </div>
@@ -4044,7 +3996,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                           setDeleteTripStep(1);
                           setDeleteConfirmText("");
                         }}
-                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                        className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold"
                       >
                         Cancel
                       </button>
@@ -4060,8 +4012,8 @@ const BrandCrestLogo = ({ size = "md" }) => {
                 )}
 
                 {deleteTripStep === 2 && (
-                  <div className="space-y-3 text-xs text-slate-700">
-                    <div className="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-950 space-y-1">
+                  <div className="space-y-3 text-xs text-slate-700 dark:text-slate-200">
+                    <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-xl p-3 text-amber-950 dark:text-amber-100 space-y-1">
                       <div className="font-extrabold">Irreversible Action Warning</div>
                       <p className="leading-relaxed">
                         Once permanently deleted, this record is purged from both your device's encrypted vault and the Atholton Firebase Realtime Database. It <strong>cannot</strong> be undone or recovered.
@@ -4071,7 +4023,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       <button
                         type="button"
                         onClick={() => setDeleteTripStep(1)}
-                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                        className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold"
                       >
                         ← Back
                       </button>
@@ -4087,10 +4039,10 @@ const BrandCrestLogo = ({ size = "md" }) => {
                 )}
 
                 {deleteTripStep === 3 && (
-                  <div className="space-y-3 text-xs text-slate-700">
+                  <div className="space-y-3 text-xs text-slate-700 dark:text-slate-200">
                     <p className="leading-relaxed">
                       To confirm permanent deletion of <strong>{deleteTripTarget.title}</strong>, type{" "}
-                      <code className="bg-rose-100 text-rose-900 font-extrabold px-1.5 py-0.5 rounded">
+                      <code className="bg-rose-100 dark:bg-rose-950 text-rose-900 dark:text-rose-100 font-extrabold px-1.5 py-0.5 rounded">
                         DELETE
                       </code>{" "}
                       below:
@@ -4101,13 +4053,13 @@ const BrandCrestLogo = ({ size = "md" }) => {
                       onChange={(e) => setDeleteConfirmText(e.target.value)}
                       placeholder="Type DELETE to confirm"
                       autoFocus
-                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-rose-300 focus:border-rose-600 focus:outline-none text-sm font-bold tracking-wider uppercase"
+                      className="w-full px-3.5 py-2.5 rounded-xl border-2 border-rose-300 dark:border-rose-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-rose-600 dark:focus:border-rose-400 focus:outline-none text-sm font-bold tracking-wider uppercase"
                     />
                     <div className="flex gap-2 pt-1">
                       <button
                         type="button"
                         onClick={() => setDeleteTripStep(2)}
-                        className="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold"
+                        className="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold"
                       >
                         ← Back
                       </button>
@@ -4119,7 +4071,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                           "flex-1 py-2.5 rounded-xl font-extrabold transition " +
                           (deleteConfirmText.trim().toUpperCase() === "DELETE"
                             ? "bg-rose-700 hover:bg-rose-800 text-white shadow cursor-pointer"
-                            : "bg-slate-200 text-slate-400 cursor-not-allowed")
+                            : "bg-slate-200 dark:bg-slate-700 text-slate-400 dark:text-slate-300 cursor-not-allowed")
                         }
                       >
                         Permanently Delete Now

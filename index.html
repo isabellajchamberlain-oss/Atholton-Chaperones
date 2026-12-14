@@ -1328,7 +1328,17 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
         pushNotification(
           "Alert Sent to Admins & Staff",
-          pf.name + " joined " + targetChapName + "'s group (notified " + prevLocationName + ").",
+          pf.status === "unknown"
+            ? pf.name +
+                " was found and joined " +
+                targetChapName +
+                "'s group. Admins and relevant chaperones were notified."
+            : pf.name +
+                " joined " +
+                targetChapName +
+                "'s group (notified " +
+                prevLocationName +
+                ").",
           "success"
         );
         setSelectedPathfinder(null);
@@ -1378,7 +1388,13 @@ const BrandCrestLogo = ({ size = "md" }) => {
 
         pushNotification(
           "At Camp Check-In Sent",
-          pf.name + " is now At Camp (notified Admins & " + prevLocationName + ").",
+          pf.status === "unknown"
+            ? pf.name +
+                " was found and is now At Camp. Admins and relevant chaperones were notified."
+            : pf.name +
+                " is now At Camp (notified Admins & " +
+                prevLocationName +
+                ").",
           "camp"
         );
         setSelectedPathfinder(null);

@@ -7,6 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atholton Chaperones" />
   <meta name="theme-color" content="#064e3b" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./atholton-app-icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <title>Atholton Chaperones</title>
@@ -141,77 +142,20 @@
     }
   </style>
   <script>
-    (function setupPWA() {
-      try {
-        const icon192 = new URL("./atholton-app-icon-192.png", window.location.href).href;
-        const icon512 = new URL("./atholton-app-icon-512.png", window.location.href).href;
-        const manifestObj = {
-          name: "Atholton Chaperones",
-          short_name: "Atholton",
-          description: "Pathfinder Club Trip Safety & Group Accountability",
-          start_url: "./",
-          display: "standalone",
-          background_color: "#064e3b",
-          theme_color: "#064e3b",
-          icons: [
-            {
-              src: icon192,
-              sizes: "192x192",
-              type: "image/png",
-              purpose: "any"
-            },
-            {
-              src: icon512,
-              sizes: "512x512",
-              type: "image/png",
-              purpose: "any maskable"
-            }
-          ]
-        };
-        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
-        const manifestUrl = URL.createObjectURL(manifestBlob);
-        const link = document.createElement("link");
-        link.rel = "manifest";
-        link.href = manifestUrl;
-        document.head.appendChild(link);
-      } catch (e) {}
-
-      if ("serviceWorker" in navigator && window.location.protocol === "https:") {
-        try {
-          const swCode = `
-            const CACHE_NAME = "atholton-chaperones-cache-v2";
-            self.addEventListener("install", (event) => {
-              self.skipWaiting();
-            });
-            self.addEventListener("activate", (event) => {
-              event.waitUntil(
-                caches.keys().then((keys) =>
-                  Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-                )
-              );
-              self.clients.claim();
-            });
-            self.addEventListener("fetch", (event) => {
-              if (event.request.method !== "GET") return;
-              event.respondWith(
-                fetch(event.request)
-                  .then((response) => {
-                    if (response && response.status === 200) {
-                      const copy = response.clone();
-                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-                    }
-                    return response;
-                  })
-                  .catch(() => caches.match(event.request))
-              );
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: "application/javascript" });
-          const swUrl = URL.createObjectURL(swBlob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        } catch (e) {}
-      }
-    })();
+    const isLocalDevelopmentHost = ["localhost", "127.0.0.1", "::1"].includes(
+      window.location.hostname
+    );
+    if (
+      "serviceWorker" in navigator &&
+      (window.location.protocol === "https:" ||
+        (window.location.protocol === "http:" && isLocalDevelopmentHost))
+    ) {
+      navigator.serviceWorker
+        .register("./firebase-messaging-sw.js", { scope: "./" })
+        .catch((err) => {
+          console.error("Firebase Messaging service worker registration failed:", err);
+        });
+    }
   </script>
 </head>
 <body class="bg-slate-100 text-slate-900">
@@ -234,7 +178,14 @@
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getMessaging,
+      getToken,
+      isSupported,
+      onMessage
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 
+    const FIREBASE_VAPID_PUBLIC_KEY = "BOP51bdYpmT4kZBtZT7psb2IBTis9Cnvbf3VEtgR042OCza8MxFH2mchU2Xvvi7gFgaQ1aFY1Uuso9pmqOLSLQA";
     const firebaseConfig = {
       apiKey: "AIzaSyDrNqwjlEvKfW8VUBGUmVal0rqJfJBdf88",
       authDomain: "atholton-chaperones.firebaseapp.com",
@@ -247,15 +198,17 @@
     };
 
     const DB_BASE_URL = firebaseConfig.databaseURL + "/atholton/activeTripState";
+    let sdkApp = null;
     let sdkDb = null;
     let sdkAuth = null;
+    let webMessagingUnsubscribe = null;
     let tripSyncRef = null;
     let connectedRef = null;
 
     try {
-      const app = initializeApp(firebaseConfig);
-      sdkDb = getDatabase(app);
-      sdkAuth = getAuth(app);
+      sdkApp = initializeApp(firebaseConfig);
+      sdkDb = getDatabase(sdkApp);
+      sdkAuth = getAuth(sdkApp);
       tripSyncRef = ref(sdkDb, "atholton/activeTripState");
       connectedRef = ref(sdkDb, ".info/connected");
     } catch (e) {
@@ -280,6 +233,79 @@
       },
       async signOutUser() {
         if (sdkAuth) await signOut(sdkAuth).catch(() => {});
+      },
+      webPushConfigured: Boolean(FIREBASE_VAPID_PUBLIC_KEY),
+      async enableWebPush(chaperoneId) {
+        if (!FIREBASE_VAPID_PUBLIC_KEY) {
+          throw new Error("Web notifications are not configured yet.");
+        }
+        if (!sdkApp || !sdkDb) {
+          throw new Error("Firebase is unavailable. Please try again when online.");
+        }
+        if (!sdkAuth || !sdkAuth.currentUser) {
+          throw new Error("Sign in before enabling notifications.");
+        }
+
+        const isAppleMobile =
+          /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+          (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isStandalone =
+          navigator.standalone === true ||
+          window.matchMedia("(display-mode: standalone)").matches;
+        if (isAppleMobile && !isStandalone) {
+          throw new Error("On iPhone or iPad, add this site to your Home Screen and open it from there first.");
+        }
+        if (
+          !("Notification" in window) ||
+          !("PushManager" in window) ||
+          !("serviceWorker" in navigator)
+        ) {
+          throw new Error("This browser does not support web push notifications.");
+        }
+
+        const permission = await Notification.requestPermission();
+        if (permission !== "granted") {
+          throw new Error("Notification permission was not granted.");
+        }
+        if (!(await isSupported())) {
+          throw new Error("Firebase web messaging is not supported in this browser.");
+        }
+
+        const registration = await navigator.serviceWorker.register(
+          "./firebase-messaging-sw.js",
+          { scope: "./" }
+        );
+        const messaging = getMessaging(sdkApp);
+        if (!webMessagingUnsubscribe) {
+          webMessagingUnsubscribe = onMessage(messaging, (payload) => {
+            const notification = payload.notification || {};
+            window.dispatchEvent(
+              new CustomEvent("ath-web-push-message", {
+                detail: {
+                  title: notification.title || "Atholton Chaperones Alert",
+                  body: notification.body || "A safety alert needs your attention."
+                }
+              })
+            );
+          });
+        }
+
+        const token = await getToken(messaging, {
+          vapidKey: FIREBASE_VAPID_PUBLIC_KEY,
+          serviceWorkerRegistration: registration
+        });
+        if (!token) {
+          throw new Error("Firebase did not return a web push token.");
+        }
+
+        const tokenKey = token.replace(/[.#$[\]/]/g, "_");
+        await set(ref(sdkDb, "fcmTokens/" + tokenKey), {
+          token,
+          chaperoneId: chaperoneId || "unassigned",
+          platform: "web",
+          updatedAt: serverTimestamp()
+        });
+        return token;
       },
       onAuthChange(cb) {
         if (!sdkAuth) return () => {};
@@ -770,6 +796,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
       const [authLoading, setAuthLoading] = useState(false);
       const [authError, setAuthError] = useState("");
       const [biometricScanning, setBiometricScanning] = useState(false);
+      const [webPushBusy, setWebPushBusy] = useState(false);
 
       const CHAPERONE_MEMORY_KEY = "atholton_remembered_chaperone_v1";
       const [accountRole, setAccountRole] = useState("staff");
@@ -1060,6 +1087,43 @@ const BrandCrestLogo = ({ size = "md" }) => {
           setNotifications((prev) => prev.filter((n) => n.id !== id));
         }, 5000);
       };
+
+      const handleEnableWebPush = async () => {
+        const pushService = window.__ATH_FIREBASE_SYNC__;
+        if (!pushService || !pushService.webPushConfigured) return;
+
+        setWebPushBusy(true);
+        try {
+          await pushService.enableWebPush(loggedInChaperoneId || "unassigned");
+          pushNotification(
+            "Notifications Enabled",
+            "This browser is registered to receive safety alerts.",
+            "success"
+          );
+        } catch (err) {
+          console.error("Web push registration failed:", err);
+          pushNotification(
+            "Notifications Not Enabled",
+            err && err.message ? err.message : "Could not enable notifications in this browser.",
+            "urgent"
+          );
+        } finally {
+          setWebPushBusy(false);
+        }
+      };
+
+      useEffect(() => {
+        const handleWebPushMessage = (event) => {
+          const detail = event.detail || {};
+          pushNotification(
+            detail.title || "Atholton Chaperones Alert",
+            detail.body || "A safety alert needs your attention.",
+            "urgent"
+          );
+        };
+        window.addEventListener("ath-web-push-message", handleWebPushMessage);
+        return () => window.removeEventListener("ath-web-push-message", handleWebPushMessage);
+      }, []);
 
       const formatNow = () => {
         const d = new Date();
@@ -2767,6 +2831,20 @@ const BrandCrestLogo = ({ size = "md" }) => {
                     )}
                   </button>
                 </div>
+
+                {window.__ATH_FIREBASE_SYNC__ &&
+                  window.__ATH_FIREBASE_SYNC__.webPushConfigured && (
+                    <button
+                      type="button"
+                      onClick={handleEnableWebPush}
+                      disabled={webPushBusy}
+                      aria-label="Enable browser notifications"
+                      className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-1.5 active:scale-[0.97] transition disabled:opacity-60"
+                    >
+                      <Icon name="bell" className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{webPushBusy ? "Enabling…" : "Enable alerts"}</span>
+                    </button>
+                  )}
 
                 {accountRole === "staff" && activeChaperone && (
                   <button

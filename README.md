@@ -46,7 +46,9 @@ The frontend is static and can be hosted from the repository root. To use GitHub
 
 When a signed-in user marks a Pathfinder as having an unknown location, the web app writes an alert to Firebase Realtime Database at `/alerts/{alertId}`. The Firebase Cloud Function must be deployed and configured to trigger on that path, and the Android app must have a valid registered push token. Firebase Realtime Database rules must permit authorized staff to create alert records.
 
-The Cloud Function sends notifications to registered Android devices, so testing can notify every registered device. Use test data and coordinate tests with the people carrying those devices. The app displays a confirmation when the alert record is saved; this confirms the database write, not delivery to every device.
+The web app supports browser push notifications through Firebase Web Messaging. A user must sign in and tap **Enable alerts** on each browser/device to grant permission and register its push token. On iPhone and iPad, the site must be added to the Home Screen and opened from its icon; Web Push requires iOS/iPadOS 16.4 or newer and HTTPS.
+
+The Cloud Function sends notifications to registered Android and web tokens, so testing can notify every registered device. Use test data and coordinate tests with the people carrying those devices. The app's confirmation means the alert was saved to Firebase; it does not confirm delivery to every device.
 
 ## Basic test checklist
 

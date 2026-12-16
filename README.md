@@ -1,0 +1,55 @@
+# Atholton Chaperones
+
+A mobile-friendly web app for managing Pathfinder trip rosters and helping chaperones keep track of their groups. Staff can create or load a trip roster, record Pathfinder status changes, and share trip updates with other signed-in staff.
+
+> This app supports trip coordination; it is not a replacement for emergency services or established safeguarding procedures.
+
+## Features
+
+- Staff sign-in with Firebase Authentication.
+- Create trips and enter rosters manually or import a spreadsheet.
+- Assign Pathfinders to chaperones and record check-ins, transfers, and unknown-location status.
+- Share trip state and activity history through Firebase Realtime Database.
+- Mobile-friendly layout, dark mode, and limited offline/low-signal handling.
+
+## Technology
+
+This repository contains a single-page frontend in `index.html` and its app icons. It has no build step. The page loads React, Tailwind CSS, Lucide icons, SheetJS, and Firebase modules from CDNs.
+
+## Run locally
+
+Serve the repository over HTTP rather than opening `index.html` directly. For example, with Python installed:
+
+```powershell
+py -m http.server 8000
+```
+
+Then open <http://localhost:8000> in a browser. Sign-in and cloud features require a working Firebase project and an authorized staff account.
+
+## Firebase configuration
+
+The Firebase web-app configuration is currently defined in the JavaScript in `index.html`. Before using a fork or another Firebase project:
+
+1. Create or select the intended Firebase project and register a web app.
+2. Enable the sign-in provider used by the app (email and password).
+3. Configure Realtime Database and secure its rules so only authorized staff can access trip data.
+4. Update the Firebase web-app configuration in `index.html` to match that project.
+5. Add the deployed site’s domain to Firebase Authentication’s authorized domains.
+
+Firebase web configuration values identify the project; they are not server-side credentials. Never commit service-account keys, private credentials, passwords, or user tokens. Because this app can contain information about children and their locations, use test data during development and carefully review database rules and account access before using real trip data.
+
+## Hosting
+
+The frontend is static and can be hosted from the repository root. To use GitHub Pages, select the `main` branch and `/ (root)` as the publishing source in the repository’s **Settings → Pages**. Use the resulting HTTPS URL and authorize its domain in Firebase Authentication. Confirm the repository’s visibility and hosting settings are appropriate before publishing.
+
+## Push-notification note
+
+In this repository’s current `index.html`, marking a Pathfinder as having an unknown location updates shared trip state and the in-app interface, but does not write a Firebase `/alerts` record. By itself, this version therefore does not trigger the Firebase Cloud Function used for web-to-Android push notifications. That feature requires a frontend with the alert-write integration, the separately deployed Firebase Function, and a correctly configured Android app. Verify all three components in the deployed revision before relying on push alerts.
+
+## Basic test checklist
+
+- Sign in with a test staff account.
+- Create a test trip or import a test roster.
+- Check that a status change appears in another signed-in browser.
+- Confirm activity history and offline/low-signal behavior with test data.
+- Verify Firebase Authentication domains and database rules for the deployed site.

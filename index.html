@@ -222,9 +222,11 @@
     import {
       getDatabase,
       ref,
+      push,
       set,
       update,
-      onValue
+      onValue,
+      serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
     import {
       getAuth,
@@ -449,6 +451,25 @@
 
         const sdkPromise = tripSyncRef ? set(tripSyncRef, cleanPayload) : Promise.resolve();
         await Promise.any([restPromise, sdkPromise]);
+      },
+      async createSafetyAlert(alert) {
+        if (!sdkDb) throw new Error("Firebase Realtime Database unavailable");
+        if (!sdkAuth || !sdkAuth.currentUser) {
+          throw new Error("Staff sign-in is required to send a safety alert");
+        }
+
+        const alertRef = push(ref(sdkDb, "alerts"));
+        await set(alertRef, {
+          title: alert.title || "Atholton Chaperones Alert",
+          message: alert.message || "Safety alert triggered.",
+          subjectName: alert.subjectName || "",
+          tripId: alert.tripId || "",
+          reportedBy: alert.reportedBy || "",
+          lastKnownLocation: alert.lastKnownLocation || "",
+          createdAt: serverTimestamp(),
+          status: "active"
+        });
+        return alertRef.key;
       }
     };
     window.dispatchEvent(new Event("ath-firebase-ready"));
@@ -1448,7 +1469,8 @@ const BrandCrestLogo = ({ size = "md" }) => {
         } catch (e) {}
       };
 
-      const handleMarkUnknownLocation = (pf) => {
+      const handleMarkUnknownLocation = async (pf) => {
+        if (!pf || pf.status === "unknown") return;
         triggerMissingHaptic();
         setUnknownBtnShaking(true);
         setTimeout(() => setUnknownBtnShaking(false), 500);
@@ -1487,11 +1509,38 @@ const BrandCrestLogo = ({ size = "md" }) => {
           setPendingSyncCount((c) => c + 1);
         }
 
-        pushNotification(
-          "URGENT: Unknown Location Alert",
-          "Admins & " + prevLocationName + " notified that " + pf.name + "'s location is unknown.",
-          "urgent"
-        );
+        try {
+          const alertService = window.__ATH_FIREBASE_SYNC__;
+          if (!alertService || !alertService.createSafetyAlert) {
+            throw new Error("Firebase alert service is unavailable");
+          }
+          await alertService.createSafetyAlert({
+            title: "URGENT: Pathfinder Location Unknown",
+            message:
+              pf.name +
+              "'s location is unknown. Last known location/contact: " +
+              prevLocationName +
+              ". Reported by " +
+              actorName +
+              ".",
+            subjectName: pf.name,
+            tripId: currentTrip.id,
+            reportedBy: actorName,
+            lastKnownLocation: prevLocationName
+          });
+          pushNotification(
+            "URGENT: Unknown Location Alert",
+            "The unknown-location alert for " + pf.name + " was saved to Firebase.",
+            "urgent"
+          );
+        } catch (err) {
+          console.error("Failed saving Pathfinder unknown-location alert:", err);
+          pushNotification(
+            "URGENT: Alert Could Not Be Sent",
+            "The Pathfinder was marked unknown, but the alert could not be saved. Check your connection and account permissions.",
+            "urgent"
+          );
+        }
         setSelectedPathfinder(null);
       };
 

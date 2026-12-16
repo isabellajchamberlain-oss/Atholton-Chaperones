@@ -44,7 +44,9 @@ The frontend is static and can be hosted from the repository root. To use GitHub
 
 ## Push-notification note
 
-In this repository’s current `index.html`, marking a Pathfinder as having an unknown location updates shared trip state and the in-app interface, but does not write a Firebase `/alerts` record. By itself, this version therefore does not trigger the Firebase Cloud Function used for web-to-Android push notifications. That feature requires a frontend with the alert-write integration, the separately deployed Firebase Function, and a correctly configured Android app. Verify all three components in the deployed revision before relying on push alerts.
+When a signed-in user marks a Pathfinder as having an unknown location, the web app writes an alert to Firebase Realtime Database at `/alerts/{alertId}`. The Firebase Cloud Function must be deployed and configured to trigger on that path, and the Android app must have a valid registered push token. Firebase Realtime Database rules must permit authorized staff to create alert records.
+
+The Cloud Function sends notifications to registered Android devices, so testing can notify every registered device. Use test data and coordinate tests with the people carrying those devices. The app displays a confirmation when the alert record is saved; this confirms the database write, not delivery to every device.
 
 ## Basic test checklist
 

@@ -858,8 +858,11 @@ const BrandCrestLogo = ({ size = "md" }) => {
       const [pathfinderModalClosing, setPathfinderModalClosing] = useState(false);
       const [unknownBtnShaking, setUnknownBtnShaking] = useState(false);
       const [historyOpen, setHistoryOpen] = useState(false);
+      const [settingsOpen, setSettingsOpen] = useState(false);
       const [unreadHistoryCount, setUnreadHistoryCount] = useState(0);
       const prevHistoryLenRef = useRef(null);
+      const settingsMenuRef = useRef(null);
+      const settingsButtonRef = useRef(null);
       const [installModalOpen, setInstallModalOpen] = useState(false);
       const [searchOpen, setSearchOpen] = useState(false);
       const [searchQuery, setSearchQuery] = useState("");
@@ -952,6 +955,30 @@ const BrandCrestLogo = ({ size = "md" }) => {
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
       }, [historyOpen]);
+
+      useEffect(() => {
+        if (!settingsOpen) return;
+        const onPointerDown = (event) => {
+          if (
+            settingsMenuRef.current &&
+            !settingsMenuRef.current.contains(event.target)
+          ) {
+            setSettingsOpen(false);
+          }
+        };
+        const onKeyDown = (event) => {
+          if (event.key === "Escape") {
+            setSettingsOpen(false);
+            if (settingsButtonRef.current) settingsButtonRef.current.focus();
+          }
+        };
+        document.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("keydown", onKeyDown);
+        return () => {
+          document.removeEventListener("pointerdown", onPointerDown);
+          window.removeEventListener("keydown", onKeyDown);
+        };
+      }, [settingsOpen]);
 
       useEffect(() => {
         if (window.__ATH_FIREBASE_SYNC__) {
@@ -2794,57 +2821,19 @@ const BrandCrestLogo = ({ size = "md" }) => {
               </div>
 
               <div className="ml-auto flex items-center justify-end gap-2 shrink-0">
-                <div className="flex flex-col items-stretch gap-1">
-                  <button
-                    onClick={() => setHistoryOpen(true)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-1.5 relative active:scale-[0.97] transition"
-                  >
-                    <Icon name="history" className="w-3.5 h-3.5 text-amber-300" />
-                    <span>History</span>
-                    {unreadHistoryCount > 0 && (
-                      <span className="bg-amber-400 text-slate-950 font-extrabold text-[10px] leading-none px-1.5 py-0.5 rounded-full">
-                        {unreadHistoryCount}
-                      </span>
-                    )}
-                  </button>
-
-                  <button
-                    onClick={handleToggleOfflineMode}
-                    title="Toggle Low-Bandwidth / Camping Offline Mode"
-                    className={
-                      "px-2.5 py-1.5 rounded-xl text-xs leading-4 font-semibold flex items-center gap-1.5 border active:scale-[0.97] transition " +
-                      (lowDataOffline
-                        ? "bg-amber-500/20 border-amber-400/60 text-amber-200"
-                        : "bg-white/10 border-white/15 text-emerald-100 hover:bg-white/20")
-                    }
-                  >
-                    {lowDataOffline ? (
-                      <>
-                        <Icon name="wifi-off" className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Camp Offline{pendingSyncCount > 0 ? " (" + pendingSyncCount + ")" : ""}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Icon name="wifi" className={liveConnected ? "w-3.5 h-3.5 text-emerald-300" : "w-3.5 h-3.5 text-amber-300"} />
-                        <span>{liveConnected ? "Online" : "Sync Ready"}</span>
-                      </>
-                    )}
-                  </button>
-
-                  {window.__ATH_FIREBASE_SYNC__ &&
-                    window.__ATH_FIREBASE_SYNC__.webPushConfigured && (
-                      <button
-                        type="button"
-                        onClick={handleEnableWebPush}
-                        disabled={webPushBusy}
-                        aria-label="Enable browser notifications"
-                        className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-1.5 active:scale-[0.97] transition disabled:opacity-60"
-                      >
-                        <Icon name="bell" className="w-3.5 h-3.5 text-amber-300" />
-                        <span>{webPushBusy ? "Enabling…" : "Enable Alerts"}</span>
-                      </button>
-                    )}
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(true)}
+                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-1.5 relative active:scale-[0.97] transition"
+                >
+                  <Icon name="history" className="w-3.5 h-3.5 text-amber-300" />
+                  <span>History</span>
+                  {unreadHistoryCount > 0 && (
+                    <span className="bg-amber-400 text-slate-950 font-extrabold text-[10px] leading-none px-1.5 py-0.5 rounded-full">
+                      {unreadHistoryCount}
+                    </span>
+                  )}
+                </button>
 
                 {accountRole === "staff" && activeChaperone && (
                   <button
@@ -2857,6 +2846,73 @@ const BrandCrestLogo = ({ size = "md" }) => {
                     <span>Switch</span>
                   </button>
                 )}
+
+                <div className="relative" ref={settingsMenuRef}>
+                  <button
+                    ref={settingsButtonRef}
+                    type="button"
+                    onClick={() => setSettingsOpen((open) => !open)}
+                    aria-label="Settings"
+                    aria-expanded={settingsOpen}
+                    aria-controls="app-settings-menu"
+                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-1.5 active:scale-[0.97] transition"
+                  >
+                    <Icon name="settings" className="w-3.5 h-3.5 text-amber-300" />
+                    <span>Settings</span>
+                  </button>
+
+                  {settingsOpen && (
+                    <div
+                      id="app-settings-menu"
+                      className="absolute right-0 top-full z-50 mt-2 w-56 rounded-2xl border border-white/15 bg-emerald-950 p-2 shadow-2xl"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettingsOpen(false);
+                          handleToggleOfflineMode();
+                        }}
+                        aria-pressed={lowDataOffline}
+                        title="Toggle Low-Bandwidth / Camping Offline Mode"
+                        className={
+                          "w-full px-3 py-2.5 rounded-xl text-xs leading-4 font-semibold flex items-center gap-2 border text-left active:scale-[0.97] transition " +
+                          (lowDataOffline
+                            ? "bg-amber-500/20 border-amber-400/60 text-amber-200"
+                            : "bg-white/10 border-white/15 text-emerald-100 hover:bg-white/20")
+                        }
+                      >
+                        {lowDataOffline ? (
+                          <>
+                            <Icon name="wifi-off" className="w-4 h-4 text-amber-300" />
+                            <span>Camp Offline{pendingSyncCount > 0 ? " (" + pendingSyncCount + ")" : ""}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Icon name="wifi" className={liveConnected ? "w-4 h-4 text-emerald-300" : "w-4 h-4 text-amber-300"} />
+                            <span>{liveConnected ? "Online" : "Sync Ready"}</span>
+                          </>
+                        )}
+                      </button>
+
+                      {window.__ATH_FIREBASE_SYNC__ &&
+                        window.__ATH_FIREBASE_SYNC__.webPushConfigured && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSettingsOpen(false);
+                              handleEnableWebPush();
+                            }}
+                            disabled={webPushBusy}
+                            aria-label="Enable browser notifications"
+                            className="mt-1 w-full px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-emerald-100 text-xs leading-4 font-semibold flex items-center gap-2 text-left active:scale-[0.97] transition disabled:opacity-60"
+                          >
+                            <Icon name="bell" className="w-4 h-4 text-amber-300" />
+                            <span>{webPushBusy ? "Enabling…" : "Enable Alerts"}</span>
+                          </button>
+                        )}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </header>

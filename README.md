@@ -48,6 +48,8 @@ When a signed-in user marks a Pathfinder as having an unknown location, the web 
 
 The web app supports browser push notifications through Firebase Web Messaging. A user must sign in and tap **Enable alerts** on each browser/device to grant permission and register its push token. On iPhone and iPad, the site must be added to the Home Screen and opened from its icon; Web Push requires iOS/iPadOS 16.4 or newer and HTTPS.
 
+When the web app is open, foreground pushes are also shown as system notifications. Sound and vibration behavior is controlled by the operating system and is not guaranteed by the web app.
+
 The Cloud Function sends notifications to registered Android and web tokens, so testing can notify every registered device. Use test data and coordinate tests with the people carrying those devices. The app's confirmation means the alert was saved to Firebase; it does not confirm delivery to every device.
 
 ## Basic test checklist

@@ -225,6 +225,40 @@
       return token ? "?auth=" + encodeURIComponent(token) : "";
     }
 
+    function attachForegroundWebPushListener(messaging) {
+      if (webMessagingUnsubscribe) return;
+      webMessagingUnsubscribe = onMessage(messaging, (payload) => {
+        const notification = payload.notification || {};
+        const title = notification.title || "Atholton Chaperones Alert";
+        const body = notification.body || "A safety alert needs your attention.";
+        const alertId = payload.data && payload.data.alertId;
+
+        window.dispatchEvent(
+          new CustomEvent("ath-web-push-message", {
+            detail: { title, body }
+          })
+        );
+
+        navigator.serviceWorker.ready
+          .then((registration) =>
+            registration.showNotification(title, {
+              body,
+              icon: new URL("./atholton-app-icon-192.png", document.baseURI).href,
+              badge: new URL("./atholton-app-icon-192.png", document.baseURI).href,
+              tag: alertId ? "atholton-alert-" + alertId : "atholton-alert",
+              data: {
+                alertId: alertId || "",
+                url: new URL("./", document.baseURI).href
+              },
+              vibrate: [0, 500, 250, 500]
+            })
+          )
+          .catch((err) => {
+            console.error("Foreground web push notification display failed:", err);
+          });
+      });
+    }
+
     window.__ATH_FIREBASE_SYNC__ = {
       async signIn(email, password) {
         if (!sdkAuth) throw new Error("Firebase Auth unavailable");
@@ -276,19 +310,7 @@
           { scope: "./" }
         );
         const messaging = getMessaging(sdkApp);
-        if (!webMessagingUnsubscribe) {
-          webMessagingUnsubscribe = onMessage(messaging, (payload) => {
-            const notification = payload.notification || {};
-            window.dispatchEvent(
-              new CustomEvent("ath-web-push-message", {
-                detail: {
-                  title: notification.title || "Atholton Chaperones Alert",
-                  body: notification.body || "A safety alert needs your attention."
-                }
-              })
-            );
-          });
-        }
+        attachForegroundWebPushListener(messaging);
 
         const token = await getToken(messaging, {
           vapidKey: FIREBASE_VAPID_PUBLIC_KEY,
@@ -498,6 +520,20 @@
         return alertRef.key;
       }
     };
+    if (
+      sdkApp &&
+      FIREBASE_VAPID_PUBLIC_KEY &&
+      "Notification" in window &&
+      Notification.permission === "granted"
+    ) {
+      isSupported()
+        .then((supported) => {
+          if (supported) attachForegroundWebPushListener(getMessaging(sdkApp));
+        })
+        .catch((err) => {
+          console.error("Foreground web messaging initialization failed:", err);
+        });
+    }
     window.dispatchEvent(new Event("ath-firebase-ready"));
   </script>
 
@@ -4744,7 +4780,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
                 <ol className="text-slate-700 mt-1.5 space-y-1 list-decimal list-inside">
                   <li>Tap <strong>Add to Home Screen Now</strong> above, or tap the <strong>three dots (⋮)</strong> in the top-right corner of Chrome.</li>
                   <li>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong> and confirm.</li>
-                  <li>Tap <strong>Or, download the android version of the app. Please contact whoever gave you the link to this website.;</strong></li>
+                  <li>Or, download the <strong>android version</strong> of the app. Please contact whoever gave you the link to this website.</li>
                 </ol>
               </div>
             </div>

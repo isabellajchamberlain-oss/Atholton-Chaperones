@@ -41,9 +41,9 @@ Firebase web configuration values identify the project; they are not server-side
 
 ## Chaperone account management
 
-The Director Home includes a chaperone directory for creating individual Firebase Authentication accounts and recording Sterling Volunteers completion dates. Names are highlighted red when the recorded completion date is more than three years old. Passwords are sent to Firebase Authentication and are not stored in the Realtime Database.
+The Director Home includes a chaperone directory for creating individual Firebase Authentication accounts, recording Sterling Volunteers completion dates, and updating dates when staff renew. Names are highlighted red when the recorded completion date is more than three years old. Passwords are sent to Firebase Authentication and are not stored in the Realtime Database.
 
-Account creation and directory access use the `listChaperones` and `createChaperoneAccount` callable Cloud Functions in the companion Functions project. Deploy those functions before using this page. The callable functions authorize the director by email; when using a different Firebase project, update the director email in both the web app and Functions code. Keep access to the Functions deployment and director account limited to trusted administrators.
+Account creation and directory access use the `listChaperones`, `createChaperoneAccount`, and `updateChaperoneSterlingDate` callable Cloud Functions in the companion Functions project. Deploy those functions before using this page. The callable functions authorize the director by email; when using a different Firebase project, update the director email in both the web app and Functions code. Keep access to the Functions deployment and director account limited to trusted administrators.
 
 ## Hosting
 

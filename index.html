@@ -189,7 +189,7 @@
       onMessage
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js";
 
-    const DIRECTOR_EMAIL = "isabellajchamberlain@gmail.com";
+    window.ATH_DIRECTOR_EMAIL = "isabellajchamberlain@gmail.com";
     const FIREBASE_VAPID_PUBLIC_KEY = "BOP51bdYpmT4kZBtZT7psb2IBTis9Cnvbf3VEtgR042OCza8MxFH2mchU2Xvvi7gFgaQ1aFY1Uuso9pmqOLSLQA";
     const firebaseConfig = {
       apiKey: "AIzaSyDrNqwjlEvKfW8VUBGUmVal0rqJfJBdf88",
@@ -1450,7 +1450,7 @@ const BrandCrestLogo = ({ size = "md" }) => {
         const role =
           currentUser &&
           currentUser.email &&
-          currentUser.email.trim().toLowerCase() === DIRECTOR_EMAIL
+          currentUser.email.trim().toLowerCase() === window.ATH_DIRECTOR_EMAIL
             ? "admin"
             : "staff";
         setIsAuthenticated(true);

@@ -10,6 +10,7 @@ A mobile-friendly web app for managing Pathfinder trip rosters and helping chape
 - Create trips and enter rosters manually or import a spreadsheet.
 - Assign Pathfinders to chaperones and record check-ins, transfers, and unknown-location status.
 - Share trip state and activity history through Firebase Realtime Database.
+- Director-only chaperone account creation and Sterling Volunteers completion tracking.
 - Mobile-friendly layout, dark mode, and limited offline/low-signal handling.
 
 ## Technology
@@ -37,6 +38,12 @@ The Firebase web-app configuration is currently defined in the JavaScript in `in
 5. Add the deployed site’s domain to Firebase Authentication’s authorized domains.
 
 Firebase web configuration values identify the project; they are not server-side credentials. Never commit service-account keys, private credentials, passwords, or user tokens. Because this app can contain information about children and their locations, use test data during development and carefully review database rules and account access before using real trip data.
+
+## Chaperone account management
+
+The Director Home includes a chaperone directory for creating individual Firebase Authentication accounts and recording Sterling Volunteers completion dates. Names are highlighted red when the recorded completion date is more than three years old. Passwords are sent to Firebase Authentication and are not stored in the Realtime Database.
+
+Account creation and directory access use the `listChaperones` and `createChaperoneAccount` callable Cloud Functions in the companion Functions project. Deploy those functions before using this page. The callable functions authorize the director by email; when using a different Firebase project, update the director email in both the web app and Functions code. Keep access to the Functions deployment and director account limited to trusted administrators.
 
 ## Hosting
 
